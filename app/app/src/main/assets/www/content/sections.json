@@ -6,10 +6,16 @@
   "color": "#e3120b"
  },
  {
+  "id": "series",
+  "name": "Series",
+  "icon": "path",
+  "color": "#3f5f2a"
+ },
+ {
   "id": "curriculum",
   "name": "Curriculum",
   "icon": "path",
-  "color": "#121212"
+  "color": "#5d6165"
  },
  {
   "id": "news",
@@ -54,9 +60,22 @@
   "color": "#24425c"
  },
  {
+  "id": "library",
+  "name": "Library (on this phone)",
+  "icon": "folder",
+  "color": "#e37400"
+ },
+ {
   "id": "saved",
   "name": "Saved",
   "icon": "star",
-  "color": "#121212"
+  "color": "#5d6165"
+ },
+ {
+  "id": "walkthrough",
+  "name": "Notebook walkthroughs",
+  "icon": "code",
+  "color": "#24425c",
+  "hidden": true
  }
 ]

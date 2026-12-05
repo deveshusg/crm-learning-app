@@ -1,6 +1,31 @@
 # Card backlog
 
-The daily update writes 2 cards from the top of this list, then deletes those lines. Devesh or any assistant can add topics anywhere.
+The daily update works through **Walkthroughs** first (one notebook per run), then adds 2 steps to an **Expert track**, then takes loose topics. Delete each line once done. Anyone can add lines anywhere.
+
+## Walkthroughs (deveshusg/CRM_Portfolio, in order)
+- notebooks/1_data/02_eda.ipynb
+- notebooks/2_portfolio_analysis/01_vintage.ipynb
+- notebooks/2_portfolio_analysis/02_roll_rates.ipynb
+- notebooks/3_model_development/01_origination_scorecard.ipynb
+- notebooks/3_model_development/02_pd_12m.ipynb
+- notebooks/3_model_development/03_pd_lifetime.ipynb
+- notebooks/3_model_development/04_scenarios.ipynb
+- notebooks/3_model_development/05_lgd.ipynb
+- notebooks/3_model_development/06_ead.ipynb
+- notebooks/4_ifrs9_ecl/01_staging.ipynb
+- notebooks/4_ifrs9_ecl/02_ecl.ipynb
+- notebooks/5_model_validation/01_scope_and_data.ipynb … 09_findings_and_rating.ipynb (one series per notebook)
+- notebooks/6_monitoring/01_monitoring.ipynb
+
+## Expert tracks to build next (8-12 steps each)
+- IFRS 9 ECL, end to end (staging → lifetime PD → LGD/EAD → scenarios → ECL → movement analysis)
+- Lifetime PD methods in depth (Markov, survival, vintage-based, macro linkage)
+- LGD modelling in depth (workout data, cures, discounting, downturn)
+- Model validation in depth (replication, testing, findings, ratings)
+- Basel IRB in depth (rating systems, calibration, MoC, RWA)
+- RBI ECL implementation for Indian banks (staging, floors, data, governance)
+
+## Loose topics
 
 ## Analytics
 - Observation point selection and snapshot stacking

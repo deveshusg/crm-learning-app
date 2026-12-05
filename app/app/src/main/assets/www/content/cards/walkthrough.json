@@ -1,0 +1,568 @@
+[
+ {
+  "id": "wt-df-01",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "What this notebook is for",
+  "key": "Raw files → trusted tables",
+  "summary": "1.01 answers one question: what data do we have, which time windows do we use, and does the cut match the plan? It checks the raw Freddie Mac files, draws a reproducible 3% sample, flags every loan-month, builds default episodes, cuts each model's population and proves it all with checks.",
+  "body": "**Inputs:** 84 pipe-delimited text files (42 quarters × `orig_` and `perf_`), 2016Q1 to 2026Q2.\n\n**Outputs (in `data_foundation.duckdb`):**\n| Table | Grain | Used by |\n|---|---|---|\n| `loans` | one row per sampled loan | everything |\n| `loan_months` | one row per loan per month, with default/clean/forbearance flags | vintage, roll rates, LGD, EAD |\n| `default_episodes` | one row per default episode | vintage, LGD, staging |\n| populations / windows | one row per model population | each model notebook |\n| `run_info` | T, sample % | every later notebook |\n\n**Why one notebook does all this:** every later number depends on these choices. If the default definition or windows change, they change here once and flow everywhere.\n\n**Read the series in order:** each card walks one block of cells, quoting your code, explaining what it does and why.",
+  "quiz": [
+   {
+    "q": "Why do later notebooks read T from run_info instead of typing it?",
+    "o": [
+     "Speed",
+     "So every notebook agrees on the same last month",
+     "DuckDB requires it",
+     "To save memory"
+    ],
+    "a": 1,
+    "why": "One source of truth: if the data is refreshed, T changes in one place."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-02",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "The chart style block",
+  "key": "plt.rcParams.update",
+  "summary": "The first cell sets one look for every chart: size, fonts, colours, no top/right borders, a light horizontal grid and bold left titles. It's pasted identically into every notebook so 22 notebooks look like one report, and charts save at 300 dpi for the README.",
+  "body": "- `COLORS`: a fixed palette in a fixed order. Series 1 is always blue, series 2 always orange, so a reader learns the colours once.\n- `\"axes.prop_cycle\": plt.cycler(color=COLORS)` makes every `ax.plot` use that order automatically.\n- `\"savefig.bbox\": \"tight\"` trims white space; `\"savefig.dpi\": 300` makes crisp PNGs.\n- `SEQ_CMAP = \"Blues\"` for magnitudes (one hue, light to dark), `DIV_CMAP = \"RdBu_r\"` for above/below a midpoint (e.g. predicted minus observed).\n\n**Why not a style file?** A shared `.mplstyle` would be neater, but your rule was 'no utility files, each notebook self-contained', so the block is repeated on purpose.",
+  "quiz": [
+   {
+    "q": "Which colormap suits 'predicted minus observed default rate'?",
+    "o": [
+     "Blues",
+     "RdBu_r (diverging)",
+     "A random palette",
+     "Greys"
+    ],
+    "a": 1,
+    "why": "Above/below zero is a diverging quantity."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb",
+  "code": "COLORS = [\"#257de0\", \"#f47230\", \"#00b894\", \"#f2a600\", ...]  # fixed order, never reshuffled\nplt.rcParams.update({\n    \"figure.figsize\": (9, 5), \"savefig.dpi\": 300, \"savefig.bbox\": \"tight\",\n    \"axes.spines.top\": False, \"axes.spines.right\": False,\n    \"axes.grid\": True, \"axes.grid.axis\": \"y\",\n    \"axes.prop_cycle\": plt.cycler(color=COLORS),\n})\nSEQ_CMAP = \"Blues\"; DIV_CMAP = \"RdBu_r\""
+ },
+ {
+  "id": "wt-df-03",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "The imports, and what each is for",
+  "key": "Standard library + 5 packages",
+  "summary": "Standard library: os (atomic rename), shutil and zipfile (unpacking nested zips), time (run time), pathlib (paths). Packages: duckdb does all heavy data work in SQL; pandas holds small results; numpy for maths; statsmodels' proportion_confint for Wilson intervals; matplotlib for charts.",
+  "body": "| Import | Used for in this notebook |\n|---|---|\n| `os` | `os.replace(TMP, FINAL)`: the atomic save at the end |\n| `shutil`, `zipfile` | streaming quarterly zips out of annual zips |\n| `time` | `notebook_start` and per-step timings |\n| `pathlib.Path` | every file path |\n| `duckdb` | reading 84 text files and all joins/aggregations |\n| `pandas` | quarters list, small result tables, charts |\n| `numpy` | small numeric helpers |\n| `matplotlib.dates`, `Patch` | the windows timeline chart |\n| `proportion_confint` | Wilson 95% intervals on default rates per window |\n\n**Design idea:** millions of rows never enter pandas. DuckDB reduces them to summaries first.",
+  "quiz": [
+   {
+    "q": "Which library does the heavy lifting on the 84 raw files?",
+    "o": [
+     "pandas",
+     "duckdb",
+     "numpy",
+     "zipfile"
+    ],
+    "a": 1,
+    "why": "DuckDB reads the files with SQL; pandas only sees small results."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb",
+  "code": "import os, shutil, time, zipfile\nfrom pathlib import Path\nimport duckdb\nimport numpy as np\nimport pandas as pd\nfrom statsmodels.stats.proportion import proportion_confint\nnotebook_start = time.time()"
+ },
+ {
+  "id": "wt-df-04",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "The settings cell: every rule in one place",
+  "key": "Nothing hidden further down",
+  "summary": "All paths, quarters, the sample size, the random seed, the default definition and every model window live in one cell. The design rule is that no number is typed anywhere else, so changing the default definition or a window means editing exactly one line.",
+  "body": "**Paths:** `PROJECT = Path.cwd().parents[1]` then everything relative to it (see the Coding card on `parents[1]`).\n\n**Sample:** `SAMPLE_PCT = 3` is the only switch between a build run and a full run. `RANDOM_SEED = 0.2016` because DuckDB's `setseed()` wants a number between −1 and 1.\n\n**Default definition (design rules):**\n- `DEFAULT_DPD = 3`: Freddie's delinquency status `03` = 90 to 119 days past due, so status 3 or worse is 90+ DPD.\n- `DEFAULT_ZB_CODES`: zero-balance codes treated as credit-loss exits (third-party sale, short sale or charge-off, REO disposition, and code 15 sales). A loan leaving the book this way is a default even if the DPD flag never reached 3.\n- `FORBEARANCE_CODES = ('F','R','T')`: borrower-assistance plans (forbearance, repayment, trial). Missed payments under these are *not* default.\n- `CURE_MONTHS = 3`: three clean months in a row end a default episode (the probation idea from the EBA default definition).\n\n**Windows:** training, excluded (2020-21 COVID) and test periods for each model, so test data is always later than training data.",
+  "quiz": [
+   {
+    "q": "Why are 2020-21 excluded from the scorecard training window?",
+    "o": [
+     "Too little data",
+     "COVID forbearance distorts who looks 'bad'",
+     "Freddie stopped reporting",
+     "Regulation"
+    ],
+    "a": 1,
+    "why": "Payment relief hid and delayed defaults, so outcomes in that period don't reflect normal credit behaviour."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb",
+  "code": "PROJECT = Path.cwd().parents[1]\nassert (PROJECT / \"notebooks\").is_dir(), f\"Run this notebook from its own folder (project not found at {PROJECT})\"\nSAMPLE_PCT = 3\nRANDOM_SEED = 0.2016\nDEFAULT_DPD = 3                                # status 03 = 90-119 days past due\nDEFAULT_ZB_CODES = \"('02', '03', '09', '15')\"\nFORBEARANCE_CODES = \"('F', 'R', 'T')\"\nCURE_MONTHS = 3"
+ },
+ {
+  "id": "wt-df-05",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Are all the raw files there?",
+  "key": "42 quarters × 2 files",
+  "summary": "pd.period_range builds the 42 expected quarters, then a loop checks that orig_ and perf_ files exist for each. Only missing quarters are extracted from the nested zips, and an existing file is never overwritten, so re-running the notebook is always safe.",
+  "body": "```python\nexpected_quarters = [str(q) for q in pd.period_range(FIRST_QUARTER, LAST_QUARTER, freq=\"Q\")]\nfor quarter in expected_quarters:\n    orig_exists = (TXT_FOLDER / f\"orig_{quarter}.txt\").exists()\n```\n- `pd.period_range(\"2016Q1\", \"2026Q2\", freq=\"Q\")` → 42 Period objects; `str()` turns each into `'2016Q1'`.\n- `RUN_EXTRACTION` lets you switch extraction off entirely.\n\n**Extraction pattern:** annual zip → stream the quarterly zip to a scratch file → extract the two text files → delete the scratch file (`unlink()`). See the Coding card on zipfile and shutil.\n\n**Idempotent:** a notebook you can run twice with the same result is far easier to trust and to hand to a validator.",
+  "quiz": [
+   {
+    "q": "What does 'idempotent' mean for this extraction cell?",
+    "o": [
+     "It runs faster the second time",
+     "Running it again changes nothing that's already there",
+     "It deletes old files",
+     "It runs in parallel"
+    ],
+    "a": 1,
+    "why": "Existing files are never overwritten, so repeat runs are harmless."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb",
+  "code": "expected_quarters = [str(quarter) for quarter in pd.period_range(FIRST_QUARTER, LAST_QUARTER, freq=\"Q\")]\nmissing_quarters = []\nfor quarter in expected_quarters:\n    orig_exists = (TXT_FOLDER / f\"orig_{quarter}.txt\").exists()\n    perf_exists = (TXT_FOLDER / f\"perf_{quarter}.txt\").exists()\n    if not (orig_exists and perf_exists):\n        missing_quarters.append(quarter)"
+ },
+ {
+  "id": "wt-df-06",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "File checks and the check_results pattern",
+  "key": "expected · actual · passed",
+  "summary": "Every check in the project follows one pattern: compute expected and actual, append a row [name, expected, actual, passed] to check_results, then assert. Here: 84 files, none missing, none empty, and every first line has 31 (orig) or 35 (perf) pipe-separated fields.",
+  "body": "```python\npassed = len(orig_txt) == 42 and len(perf_txt) == 42 and len(still_missing) == 0 and len(empty_files) == 0\ncheck_results.append([\"raw files complete\", expected, actual, passed])\nassert passed, \"Raw files are incomplete\"\n```\n**Why both a list and an assert?**\n- `assert` stops the run immediately.\n- `check_results` builds a table saved as `checks.csv`, which is evidence for a validator, and the final save cell refuses to publish the database unless every row passed (even when run with `--allow-errors`).\n\n**Field-count check:** reading only the first line of each file and splitting on `|` catches a layout change (Freddie revised the layout in July 2026) before it silently shifts every column.",
+  "quiz": [
+   {
+    "q": "Why also record checks in a table instead of only using assert?",
+    "o": [
+     "Asserts are slow",
+     "The table is saved evidence and gates the final save",
+     "Python ignores asserts",
+     "Required by DuckDB"
+    ],
+    "a": 1,
+    "why": "It documents what was tested and lets the save step refuse a database with any failed check."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb",
+  "code": "first_line = handle.readline().rstrip(\"\\r\\n\")\nexpected_fields = 31 if text_file.name.startswith(\"orig\") else 35\nif len(first_line.split(\"|\")) != expected_fields:\n    wrong_width.append(text_file.name)"
+ },
+ {
+  "id": "wt-df-07",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Typed column schemas",
+  "key": "31 orig · 35 perf columns",
+  "summary": "Two dictionaries map every column name to a SQL type, in the exact order of Freddie's July 2026 layout. DuckDB uses them to read headerless files correctly: credit_score as INTEGER, dates as VARCHAR first (converted later), balances as DOUBLE.",
+  "body": "**Why declare types instead of letting DuckDB guess?**\n- Auto-detection samples rows and can guess wrong on huge files (a column that's empty in the sample becomes VARCHAR).\n- IDs like `postal_code` and `msa` must stay text, or leading zeros vanish.\n- Dates like `202312` come in as VARCHAR, then `strptime(..., '%Y%m')` turns them into real dates where needed.\n\n**Order matters:** the files have no header, so the dictionary's insertion order *is* the column mapping. Python dicts keep insertion order, which is why this works.",
+  "quiz": [
+   {
+    "q": "Why keep postal_code as VARCHAR?",
+    "o": [
+     "Smaller files",
+     "Leading zeros would be lost as a number",
+     "DuckDB can't store integers",
+     "It's always empty"
+    ],
+    "a": 1,
+    "why": "Codes are labels, not numbers."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb",
+  "code": "orig_columns = {\n    \"credit_score\": \"INTEGER\", \"first_payment_date\": \"VARCHAR\", ...,\n    \"orig_upb\": \"DOUBLE\", \"orig_ltv\": \"INTEGER\", \"loan_id\": \"VARCHAR\", ...,\n}\nprint(len(orig_columns), \"origination columns\")  # 31"
+ },
+ {
+  "id": "wt-df-08",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Temp database and reading the files with SQL",
+  "key": "read_csv([...84 files])",
+  "summary": "The notebook writes to data_foundation.tmp.duckdb and only renames it at the very end, after every check passes. read_csv takes the whole list of files at once, with delim '|', no header, no quote character, empty strings as NULL, and the typed columns.",
+  "body": "```python\ncon = duckdb.connect(str(TMP_DB_FILE))\ncon.execute(\"SET memory_limit = '8GB'\")\ncon.sql(f'''CREATE TEMP TABLE raw_orig AS\n    SELECT * FROM read_csv({orig_files}, delim = '|', header = false, quote = '', nullstr = '',\n                           columns = {orig_columns})''')\n```\n- `{orig_files}` is a Python list; the f-string prints it as `['…/orig_2016Q1.txt', …]`, which DuckDB reads as a list of files.\n- `quote = ''`: Freddie fields never use quotes; disabling quoting stops a stray `\"` from swallowing rows.\n- `nullstr = ''`: empty fields become NULL, not empty strings.\n- `memory_limit`: DuckDB spills to disk beyond 8 GB instead of crashing a 16 GB laptop.\n\n**TEMP TABLE** = scratch work that won't be saved in the file.",
+  "quiz": [
+   {
+    "q": "Why set quote = '' when reading Freddie files?",
+    "o": [
+     "Faster parsing",
+     "A stray quote character could merge rows",
+     "Required for pipes",
+     "To keep headers"
+    ],
+    "a": 1,
+    "why": "With quoting off, every pipe is a separator, no exceptions."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-09",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Vintage from the loan id",
+  "key": "F16Q1… → 2016Q1",
+  "summary": "Freddie doesn't publish an origination date, but the loan id encodes it: F16Q10000002 means originated in 2016 Q1. substring(loan_id, 2, 4) gives '16Q1', and prefixing '20' gives the vintage quarter '2016Q1', which drives every origination window.",
+  "body": "```sql\nSELECT '20' || substring(loan_id, 2, 4) AS orig_quarter,\n       count(*) AS raw_loans, sum(orig_upb) AS raw_orig_upb\nFROM raw_orig GROUP BY orig_quarter\n```\n- SQL `substring` counts from 1: characters 2 to 5 of `F16Q10000002` are `16Q1`.\n- `||` concatenates strings.\n- `raw_totals` keeps loan counts and balances **before** sampling, so the sample can be reconciled against the full population later.\n\n**Real-world habit:** always record population totals before you sample or filter. Validators ask 'how do I know the sample represents the book?'",
+  "quiz": [
+   {
+    "q": "For loan id F19Q30001234 the vintage is…",
+    "o": [
+     "2019Q3",
+     "2003Q1",
+     "2019Q1",
+     "F19Q3"
+    ],
+    "a": 0,
+    "why": "Characters 2-5 are 19Q3; prefix '20'."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-10",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "A reproducible, stratified 3% sample",
+  "key": "Same loans every run",
+  "summary": "Loans are first sorted by id, then each gets a random number from a fixed seed on a single thread, so the same loan always gets the same number. Within each vintage quarter, the 3% with the lowest numbers are kept: stratified, so every vintage keeps its exact share.",
+  "body": "```sql\nSET threads = 1;  SELECT setseed(0.2016);\nCREATE TEMP TABLE loan_draws AS SELECT loan_id, orig_quarter, random() AS draw FROM sorted_ids;\nRESET threads;\n\nCREATE TEMP TABLE sample_ids AS\nSELECT loan_id, orig_quarter FROM loan_draws\nQUALIFY row_number() OVER (PARTITION BY orig_quarter ORDER BY draw, loan_id)\n        <= round(count(*) OVER (PARTITION BY orig_quarter) * 3 / 100.0)\n```\n**Three reproducibility tricks**\n1. **Sort first:** random numbers are handed out in row order, so the order must be fixed.\n2. **One thread:** with many threads, rows reach `random()` in a different order each run.\n3. **Seed:** `setseed` fixes the sequence.\n\n**QUALIFY** filters on a window function's result, like WHERE but after windows are computed. `row_number() OVER (PARTITION BY quarter ORDER BY draw)` ranks loans inside each quarter.\n\n**Why stratify?** A simple 3% random sample could by chance over-represent 2021 (a huge refinancing year) and distort vintage comparisons.",
+  "quiz": [
+   {
+    "q": "Why switch DuckDB to one thread before random()?",
+    "o": [
+     "Saves memory",
+     "Multi-threading changes which row gets which random number",
+     "random() needs it",
+     "Faster"
+    ],
+    "a": 1,
+    "why": "Parallel threads process rows in a non-deterministic order."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-11",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Proving the sample is reproducible",
+  "key": "EXCEPT both ways = 0",
+  "summary": "The draw is repeated with the same seed and the two samples are compared using EXCEPT in both directions: ids in the first but not the second, plus ids in the second but not the first. Zero differences proves the sample is identical every run.",
+  "body": "```sql\nSELECT count(*) FROM (\n  (SELECT loan_id FROM sample_ids EXCEPT SELECT loan_id FROM sample_ids_again)\n  UNION ALL\n  (SELECT loan_id FROM sample_ids_again EXCEPT SELECT loan_id FROM sample_ids)\n)\n```\n- `A EXCEPT B` = rows in A not in B. Doing it both ways catches extra *and* missing ids (a symmetric difference).\n\n**Why it matters:** if a validator re-runs your notebook and gets a different sample, every Gini and default rate shifts slightly and trust is gone. Proving reproducibility in the notebook itself ends that discussion.",
+  "quiz": [
+   {
+    "q": "Why run EXCEPT in both directions?",
+    "o": [
+     "Speed",
+     "One direction misses ids that are only in the other sample",
+     "SQL syntax requires it",
+     "To sort results"
+    ],
+    "a": 1,
+    "why": "A EXCEPT B finds extras in A; B EXCEPT A finds extras in B."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-12",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "The loans table and date helpers",
+  "key": "make_date · strptime",
+  "summary": "The sampled loans are saved with all 31 origination fields plus three helpers: the vintage quarter, the first day of that quarter, and the first payment month as a real date. Real dates make later month arithmetic (months on book, windows) simple and correct.",
+  "body": "```sql\nmake_date(CAST(substring(orig_quarter, 1, 4) AS INTEGER),\n          CAST(substring(orig_quarter, 6, 1) AS INTEGER) * 3 - 2, 1) AS orig_quarter_start,\nstrptime(first_payment_date, '%Y%m')::DATE AS first_payment_month\n```\n- Quarter q starts in month `q*3 − 2`: Q1 → 1, Q2 → 4, Q3 → 7, Q4 → 10.\n- `strptime('202001', '%Y%m')` → timestamp 2020-01-01; `::DATE` drops the time.\n- Project convention: a month is always stored as its first day.\n\n`CREATE TABLE` (not TEMP) means this table is saved in the database file for later notebooks.",
+  "quiz": [
+   {
+    "q": "orig_quarter_start for '2018Q3' is…",
+    "o": [
+     "2018-03-01",
+     "2018-07-01",
+     "2018-09-01",
+     "2018-01-01"
+    ],
+    "a": 1,
+    "why": "3 × 3 − 2 = 7 → July."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-13",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Reconciling raw to sample",
+  "key": "sample = round(3% × raw)",
+  "summary": "A table compares each quarter's raw loan count and balance with the sample. Two checks follow: every quarter's sample equals round(3% × raw loans) exactly, and the total equals 3% of all loans. The table is also saved as a CSV for the validation notebook.",
+  "body": "```sql\nCREATE TABLE raw_quarter_totals AS\nSELECT r.orig_quarter, r.raw_loans, r.raw_orig_upb,\n       count(l.loan_id) AS sample_loans, sum(l.orig_upb) AS sample_orig_upb\nFROM raw_totals AS r LEFT JOIN loans AS l ON l.orig_quarter = r.orig_quarter\nGROUP BY ALL\n```\n- **LEFT JOIN** keeps a quarter even if it somehow got no sampled loans, so the check can see it.\n- Comparing balances (UPB) too shows whether the sample's loan sizes match, not just counts.\n\n**Interview angle:** 'How did you make sure your development sample was representative?' Answer with this table: stratified by vintage, exact counts, balances compared.",
+  "quiz": [
+   {
+    "q": "Why a LEFT JOIN from raw_totals to loans here?",
+    "o": [
+     "Faster",
+     "To keep quarters that have zero sampled loans visible to the check",
+     "To drop duplicates",
+     "To sort"
+    ],
+    "a": 1,
+    "why": "An inner join would silently hide an empty quarter."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-14",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Monthly histories: a view, then the sample",
+  "key": "VIEW over 84 files",
+  "summary": "The performance files are huge, so they're exposed as a VIEW: a saved query, not a copy. Then only the sampled loans' rows are materialised into sample_months, with the reporting month converted to a real date. Every month of every sampled loan is kept.",
+  "body": "```sql\nCREATE TEMP VIEW raw_perf AS SELECT * FROM read_csv({perf_files}, ...);\nCREATE TEMP TABLE sample_months AS\nSELECT p.*, strptime(p.period, '%Y%m')::DATE AS period_month\nFROM raw_perf AS p\nWHERE p.loan_id IN (SELECT loan_id FROM sample_ids)\n```\n- **VIEW vs TABLE:** a view stores the query; data is read only when used. Copying billions of raw rows into a table would waste disk and time.\n- `IN (subquery)` keeps only sampled loans while DuckDB streams through the files.\n- The cell times itself (`step_start`), because this is the slow step.\n\n**Why keep full histories?** Vintage curves, roll rates, LGD and EAD all need every month, not just snapshots.",
+  "quiz": [
+   {
+    "q": "What does a VIEW store?",
+    "o": [
+     "A copy of the data",
+     "The query, evaluated when used",
+     "An index",
+     "A Parquet file"
+    ],
+    "a": 1,
+    "why": "Views are saved queries."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-15",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "T: read 'today' from the data",
+  "key": "max(period_month)",
+  "summary": "T is the last reporting month in the files. It's computed from the data, never typed in, and every window is set relative to it. The design expected mid-2026, and the notebook reports what the data actually says.",
+  "body": "```python\nT = pd.Timestamp(con.sql(\"SELECT max(period_month) FROM sample_months\").fetchall()[0][0])\nprint(f\"T (last reporting month): {T:%Y-%m}\")\n```\n- `.fetchall()[0][0]` → the single value; `pd.Timestamp` makes it a pandas date.\n- It's saved in `run_info` so later notebooks read the same T.\n\n**Why it matters:** performance windows must finish by T. If you hard-code T and the data is one month shorter, the last cohort's outcomes are incomplete and its default rate looks too low. That's a classic censoring bug.",
+  "quiz": [
+   {
+    "q": "A hard-coded T that is later than the data's last month causes…",
+    "o": [
+     "Higher default rates",
+     "Incomplete outcome windows that understate default rates",
+     "Nothing",
+     "Duplicate rows"
+    ],
+    "a": 1,
+    "why": "Loans that haven't had time to default look good."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-16",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Default, forbearance and clean flags",
+  "key": "CASE order is the policy",
+  "summary": "Each loan-month gets three yes/no flags. Forbearance: an assistance plan (F/R/T) or disaster delinquency. Default: a loss zero-balance code always counts; otherwise forbearance months never count; otherwise 90+ DPD or 'RA' counts. Clean: status 00, not forbearance, not a loss exit.",
+  "body": "```sql\nCASE WHEN zero_balance_code IN ('02','03','09','15') THEN true   -- loss event always counts\n     WHEN is_forbearance THEN false                              -- forbearance is never default\n     WHEN dpd_bucket >= 3 OR delinquency_status = 'RA' THEN true\n     ELSE false END AS is_default_month\n```\n**The order of WHEN lines is the credit policy:** CASE stops at the first true line. Putting the loss-code line first means a short sale counts as default even during forbearance. Swap the first two lines and you'd change the definition.\n\n- `try_cast(delinquency_status AS INTEGER)`: `'RA'` (REO acquisition) and `'XX'` (unknown) become NULL instead of crashing.\n- `RA` counts as default: the property was taken.\n\n**Validator question you can now answer:** 'How do you treat COVID forbearance in your target?' Missed payments under a plan aren't default, unless the loan exits with a loss.",
+  "quiz": [
+   {
+    "q": "A loan in forbearance is sold in a short sale. Under this CASE, the month is…",
+    "o": [
+     "Not default (forbearance wins)",
+     "Default (loss code checked first)",
+     "Clean",
+     "Excluded"
+    ],
+    "a": 1,
+    "why": "The loss zero-balance line comes before the forbearance line."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-17",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "What the forbearance rule removes",
+  "key": "Mostly 2020-21",
+  "summary": "A table counts 90+ DPD months by year and how many the forbearance rule removed. FILTER (WHERE …) gives several conditional counts in one pass. The chart's headline computes the share removed in 2020-21, confirming the rule mainly neutralises COVID payment relief.",
+  "body": "```sql\nSELECT year(period_month) AS report_year,\n       count(*) FILTER (WHERE dpd_bucket >= 3)                          AS dpd90_months,\n       count(*) FILTER (WHERE dpd_bucket >= 3 AND NOT is_default_month) AS removed_by_forbearance\nFROM loan_months GROUP BY report_year\n```\n- The chart title is **computed**, e.g. \"87% of the 90+ DPD months removed by forbearance fall in 2020-21\", so the headline can never disagree with the data.\n\n**Takeaway:** without this rule, COVID relief shows up as a wave of 'defaults' that never became losses, inflating PDs trained on that period.",
+  "quiz": [
+   {
+    "q": "Why compute the chart title from the data?",
+    "o": [
+     "Looks nicer",
+     "The headline can't drift from the numbers",
+     "matplotlib requires it",
+     "Faster"
+    ],
+    "a": 1,
+    "why": "Typed headlines go stale when data changes."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-18",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Default episodes and cures: gaps and islands",
+  "key": "lag · running sum · min",
+  "summary": "A loan can default, cure and default again. A cure month is the third clean month in a row (checked with lag over consecutive calendar months). A running count of cures splits each loan's history into groups; the first default month in each group starts an episode.",
+  "body": "**Step 1: mark cures**\n```sql\nis_clean_month AND lag(is_clean_month, 1) OVER w AND lag(is_clean_month, 2) OVER w\nAND lag(period_month, 2) OVER w = (period_month - INTERVAL 2 MONTH)::DATE\n```\nThe last line insists the three months are truly consecutive: a reporting gap can't fake a cure.\n\n**Step 2: running count** `sum(is_cure_month::INT) OVER (PARTITION BY loan_id ORDER BY period_month)` gives every month a group number.\n\n**Step 3: episodes** `min(period_month) WHERE is_default_month GROUP BY loan_id, cures_so_far` gives the start of each episode; the first cure month after it is its end (NULL if never cured).\n\n**Step 4:** `row_number()` numbers episodes; `episode_no > 1` flags re-defaults; the trigger (`dpd90`, `RA`, `zb09`) is recorded.\n\nThis 'running sum of a flag to form groups' trick is the standard SQL answer to *gaps and islands* problems, and it shows up in interviews.",
+  "quiz": [
+   {
+    "q": "Why check that lag(period_month, 2) is exactly 2 months earlier?",
+    "o": [
+     "Speed",
+     "A missing month could otherwise make non-consecutive clean months look like a cure",
+     "SQL needs it",
+     "To find defaults"
+    ],
+    "a": 1,
+    "why": "Gaps in reporting would fake three-in-a-row."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-19",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Windows and model populations",
+  "key": "Train · embargo · test",
+  "summary": "Sections 6 to 10 build one summary row per loan, lay out every model's training and test windows on one timeline, and cut each population: scorecard (first seen by MOB 2, 24 months observed), 12-month PD (quarter-end snapshots, MOB 6+, 12 months observed), lifetime PD, LGD and the live ECL book.",
+  "body": "**Rules you should be able to explain**\n- **Scorecard:** loans seen by MOB ≤ 2 (so it's a true at-origination view), with a full 24-month outcome window; label = default within 24 months.\n- **12-month PD:** quarter-end snapshots of live, non-defaulted loans with MOB ≥ 6; label = new default in the next 12 months; next 12 months must be observed before T.\n- **Embargo:** the last month any training label looks at comes before the first test observation, so test outcomes can't leak into training.\n- **Exclusion waterfall:** loans lost at each rule, charted on a log scale because sampling removes 97%.\n\n**Why MOB ≥ 6 for behavioural PD?** Very young loans have no payment history to score; they belong to the application scorecard.\n\nDefault rates per window come with **Wilson 95% intervals**, because the number of defaults, not loans, limits precision.",
+  "quiz": [
+   {
+    "q": "What does the embargo prevent?",
+    "o": [
+     "Too few loans",
+     "Test outcomes leaking into training labels",
+     "Forbearance",
+     "Duplicate snapshots"
+    ],
+    "a": 1,
+    "why": "Training labels must end before testing starts."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "wt-df-20",
+  "section": "walkthrough",
+  "topic": "1.01 Data foundation",
+  "title": "Proving the cut and saving safely",
+  "key": "7 checks → os.replace",
+  "summary": "Section 11 proves the cut matches the plan: windows cover their span, the embargo holds, every performance window ends by T, MOB rules hold, one row per loan-month. Section 12 saves run_info, lists tables and row counts, writes checks.csv, then renames the temp database only if every check passed.",
+  "body": "```python\ncon.close()\nif all(row[-1] for row in check_results):\n    os.replace(TMP_DB_FILE, DB_FILE)\nelse:\n    raise RuntimeError(\"A check failed: the new database is NOT saved; the previous version is kept\")\n```\n- `con.close()` first: an open DuckDB file can't be renamed on Windows.\n- `os.replace` is atomic: other notebooks see either the old database or the complete new one.\n- The `if` protects you even when notebooks run with `--allow-errors`, where a failed `assert` wouldn't stop execution.\n\n**What you've built:** a data foundation a validator can re-run, reconcile and trust. That's the real job of the first notebook in any model build.",
+  "quiz": [
+   {
+    "q": "Why the extra if-check when asserts already exist?",
+    "o": [
+     "Style",
+     "With --allow-errors a failed assert doesn't stop the run",
+     "os.replace needs it",
+     "To print results"
+    ],
+    "a": 1,
+    "why": "The save must be gated even if execution continues past errors."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ }
+]

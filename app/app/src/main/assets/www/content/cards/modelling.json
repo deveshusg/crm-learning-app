@@ -385,5 +385,276 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05"
+ },
+ {
+  "id": "pd-01",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "What a PD model is really for",
+  "key": "Decision · capital · provision",
+  "summary": "Before any data: write down the decision the PD serves. Approve/decline and pricing want ranking at origination; IFRS 9 wants an unbiased point-in-time 12-month and lifetime PD; Basel IRB wants a long-run 1-year PD with conservatism. The use decides the population, target, horizon and calibration.",
+  "body": "| Use | Population | Horizon | Calibration |\n|---|---|---|---|\n| Origination scorecard | applicants/new loans | 12-24 months | ranking first, PD by band |\n| Behavioural PD (IFRS 9) | live loans monthly/quarterly | 12 months + lifetime | point-in-time, unbiased |\n| Basel IRB PD | all non-defaulted obligors | 1 year | long-run average + margin of conservatism |\n| Collections score | delinquent accounts | 1-3 months | cure vs roll |\n\n**A one-page model scope** answers: purpose, users, portfolio, exclusions, default definition, horizon, philosophy (PIT/TTC), output (score, grade, PD), and how it will be monitored. Validators start here, and so should you.\n\n**Common mistake:** building one model and using it for everything, then discovering IFRS 9 needs PIT while capital needs TTC.",
+  "quiz": [
+   {
+    "q": "Which use needs a long-run average PD with a margin of conservatism?",
+    "o": [
+     "IFRS 9 staging",
+     "Basel IRB capital",
+     "Collections",
+     "Marketing"
+    ],
+    "a": 1,
+    "why": "IRB PDs are long-run averages plus MoC."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-02",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Target definition with data, not opinion",
+  "key": "Bad = ?",
+  "summary": "Choose the default event and window by testing candidates on data. Compare 60+, 90+ and charge-off definitions: how many bads each gives, how often each rolls to loss, and how fast it emerges. Pick the one that is stable, regulatory-consistent and gives enough bads.",
+  "body": "**Evidence table to build** (illustrative numbers)\n| Candidate | Bad rate (24m) | % ending in loss | Median months to event |\n|---|---|---|---|\n| Ever 60+ | 3.1% | 41% | 9 |\n| Ever 90+ | 2.2% | 68% | 11 |\n| Charge-off | 1.1% | 100% | 19 |\n\n**Reading it:** 90+ is the regulatory default and rolls to loss two-thirds of the time; charge-off is cleaner but slow and rare. 60+ gives more bads but many cure.\n\n**Also decide:** forbearance treatment (your 1.01 rule), cure/probation, indeterminates (e.g. max 30-59), obligor vs facility level, and what happens to loans that prepay inside the window (usually 'good' if they paid off cleanly).\n\n**Document the 'why'** for each, because a target change later invalidates everything.",
+  "quiz": [
+   {
+    "q": "Why might 90+ DPD beat 60+ as a target despite fewer bads?",
+    "o": [
+     "It's easier to code",
+     "It's regulatory-consistent and far more often ends in loss",
+     "60+ is illegal",
+     "It raises Gini"
+    ],
+    "a": 1,
+    "why": "A 'bad' that usually cures is a weak target."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-03",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Sample design: snapshots, windows, splits",
+  "key": "Who, when, how many",
+  "summary": "For a behavioural PD, stack quarter-end snapshots of performing loans, each labelled with the next 12 months' outcome. Drop censored snapshots, split by loan id and by time (development, in-time holdout, out-of-time), and check you have enough bads per segment.",
+  "body": "**Design checklist**\n1. Snapshot frequency (quarterly is common: enough data, less correlation than monthly).\n2. Eligibility at snapshot: not in default, MOB ≥ 6, active balance.\n3. Label: new default in (t, t+12]; censored if t+12 > T.\n4. Splits: loan-grouped random split for in-time holdout; later snapshots for out-of-time.\n5. Bads: aim for several hundred per segment; fewer means unstable bins and wide Gini intervals.\n\n**Correlation trap:** the same loan appears in many snapshots, so the effective sample size is smaller than the row count. Use loan-grouped bootstraps for confidence intervals.\n\nYour `3_model_development/02_pd_12m.ipynb` builds exactly this ('snapshots and labels').",
+  "quiz": [
+   {
+    "q": "Why split by loan id rather than by snapshot row?",
+    "o": [
+     "Faster",
+     "The same loan in train and test leaks information and inflates Gini",
+     "Regulation",
+     "To balance classes"
+    ],
+    "a": 1,
+    "why": "Repeated loans make test performance look better than it is."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/02_pd_12m.ipynb"
+ },
+ {
+  "id": "pd-04",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Feature engineering from payment history",
+  "key": "Behaviour beats demographics",
+  "summary": "The strongest behavioural predictors come from the loan's own history as of the snapshot: worst DPD in last 6/12 months, months since last delinquency, number of times 30+, balance and LTV trend, forbearance history, and months on book. Each must be computable from data known at the snapshot date.",
+  "body": "**Core feature families**\n| Family | Examples |\n|---|---|\n| Delinquency | max DPD 3/6/12m, count of 30+ months, months since last 30+ |\n| Exposure | current LTV (indexed), balance ÷ original, months on book |\n| Payment behaviour | partial payments, prepayment amount, modification flag |\n| Static at origination | score, DTI, LTV, purpose, occupancy |\n| Macro (for PIT) | unemployment change, house price index change |\n\n**Build in SQL with windows**, e.g. `max(dpd_bucket) OVER (PARTITION BY loan_id ORDER BY period_month ROWS BETWEEN 11 PRECEDING AND CURRENT ROW)`.\n\n**Leakage test:** for every feature ask 'could I have known this on the snapshot date?' A feature that uses the final loan status, or a month after t, is leakage.",
+  "quiz": [
+   {
+    "q": "Which feature leaks?",
+    "o": [
+     "Max DPD in the 12 months before t",
+     "Months on book at t",
+     "Whether the loan was modified after t",
+     "Current LTV at t"
+    ],
+    "a": 2,
+    "why": "Anything after the snapshot date uses future information."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-05",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Binning and WoE in practice",
+  "key": "Stable, monotonic, explainable",
+  "summary": "Bin each candidate variable on development data only: fine classes, then merge into 3 to 8 coarse bins with enough bads, a sensible (usually monotonic) bad-rate trend and a separate bin for missing. Check the bad-rate ordering holds out of time before you trust a bin.",
+  "body": "**Workflow per variable**\n1. Fine classing (10-20 quantiles) + missing/special bins.\n2. Merge neighbours with similar bad rates; enforce monotonic trend where business logic expects it.\n3. Each bin ≥ 5% of population and enough bads (≥ 30 is a sane floor).\n4. Compute WoE and IV on development.\n5. Re-compute bad rates by bin on holdout and OOT: same order? Similar WoE?\n\n**Tooling:** `optbinning.OptimalBinning(monotonic_trend=\"auto_asc_desc\")` solves the constrained merge; still review every result by eye.\n\n**Interview point:** WoE makes each variable's relationship with log-odds linear, handles missing values naturally, and makes coefficients comparable, at the cost of losing within-bin information.",
+  "quiz": [
+   {
+    "q": "A bin's bad-rate order flips in the OOT sample. Best action?",
+    "o": [
+     "Ignore it",
+     "Merge or redraw bins so the trend is stable",
+     "Add more bins",
+     "Drop the OOT sample"
+    ],
+    "a": 1,
+    "why": "Unstable bins fit noise; coarser, stable bins generalise."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-06",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Variable selection that survives validation",
+  "key": "IV → correlation → stepwise → sense",
+  "summary": "Shortlist with IV, remove one of each highly correlated pair, check VIF, then fit and remove variables with wrong signs or weak contribution. The final model should have 8 to 15 variables from different information families, each with a business reason a credit officer would accept.",
+  "body": "**A defensible sequence**\n1. Drop IV < 0.02; investigate IV > 0.5 (leakage?).\n2. Correlation of WoE variables: drop one of each pair with |r| > 0.6, keeping the higher IV or more intuitive one.\n3. VIF < 5 on the remaining set.\n4. Fit; remove variables with sign flips or p > 0.05; prefer stability over the last 0.5 Gini point.\n5. Check each family is represented (delinquency, exposure, origination).\n6. Expert review: would underwriting accept each driver and its direction?\n\n**Avoid:** pure automated stepwise on hundreds of variables (overfits, picks proxies), and keeping two versions of the same signal.",
+  "quiz": [
+   {
+    "q": "Two WoE variables correlate at 0.85. What to do?",
+    "o": [
+     "Keep both",
+     "Drop one, usually the lower-IV or less intuitive",
+     "Multiply them",
+     "Bin them again"
+    ],
+    "a": 1,
+    "why": "Highly correlated inputs destabilise coefficients."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-07",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Fitting and reading the logistic model",
+  "key": "Coefficients as evidence",
+  "summary": "Fit logistic regression on the WoE variables with statsmodels for the full table. Check every coefficient has the same sign (all negative with ln(%good/%bad) WoE when modelling bad), magnitudes are reasonable (roughly 0.3 to 1.2), and p-values are small. Then predict PDs and compare their mean with the observed bad rate.",
+  "body": "```python\nimport statsmodels.formula.api as smf\nm = smf.logit(\"bad ~ woe_max_dpd_12m + woe_ltv_now + woe_mob + woe_score\", data=dev).fit()\nprint(m.summary())\ndev[\"pd\"] = m.predict(dev)\nprint(dev[\"pd\"].mean(), dev[\"bad\"].mean())   # should match on the development sample\n```\n**Reading coefficients on WoE inputs:** a coefficient near −1 means the variable contributes its full WoE to log-odds; much smaller means it's partly redundant with others; above ~1.5 hints at overfitting or collinearity.\n\n**Intercept:** with WoE inputs it's close to ln(bad/good) of the sample.\n\n**Next:** turn it into points (scaling) and test discrimination and calibration.",
+  "quiz": [
+   {
+    "q": "With ln(%G/%B) WoE and P(bad) as the target, coefficients should be…",
+    "o": [
+     "All positive",
+     "All negative",
+     "Mixed",
+     "Zero"
+    ],
+    "a": 1,
+    "why": "Higher WoE = safer = lower bad probability."
+   }
+  ],
+  "sources": [],
+  "level": 3,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-08",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Testing discrimination honestly",
+  "key": "Gini with intervals",
+  "summary": "Report Gini on development, in-time holdout and out-of-time, each with a bootstrap 95% interval grouped by loan. A drop of a few points from development to OOT is normal; a large drop means overfitting or drift. Also check Gini within key segments.",
+  "body": "**Grouped bootstrap (sketch)**\n```python\nrng = np.random.default_rng(0); ginis = []\nloans = test[\"loan_id\"].unique()\nfor _ in range(500):\n    pick = rng.choice(loans, len(loans), replace=True)\n    s = test.set_index(\"loan_id\").loc[pick]\n    ginis.append(2 * roc_auc_score(s[\"bad\"], s[\"pd\"]) - 1)\nlo, hi = np.percentile(ginis, [2.5, 97.5])\n```\n**Interpretation guide**\n- Dev 72%, OOT 69%: fine.\n- Dev 72%, OOT 55%: something leaked or shifted. Check features and population.\n- Champion 66% [63-69] vs challenger 68% [65-71]: overlapping intervals, so the 'lift' may be noise.\n\nYour origination notebook reports 'Gini with 95% intervals' before choosing between logistic and GBM.",
+  "quiz": [
+   {
+    "q": "Champion Gini 66% (63-69), challenger 68% (65-71). Conclusion?",
+    "o": [
+     "Challenger is clearly better",
+     "Difference may be noise; weigh other factors",
+     "Champion is better",
+     "Both fail"
+    ],
+    "a": 1,
+    "why": "Overlapping intervals don't show a reliable lift."
+   }
+  ],
+  "sources": [],
+  "level": 3,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-09",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Calibrating to the right level",
+  "key": "Central tendency",
+  "summary": "Ranking isn't enough: predicted PDs must match observed default rates at the level the use requires. Choose the central tendency (current for IFRS 9 PIT, long-run average for Basel), shift the intercept or fit a calibration curve, and test predicted vs observed by grade and over time.",
+  "body": "**Intercept shift (simplest)**\nNew log-odds = old log-odds + ln(target odds ÷ current odds).\nExample: model average PD 2.0%, long-run default rate 2.6%: shift = ln(0.026/0.974) − ln(0.020/0.980) ≈ 0.268.\n\n**Better: calibrate on score bands** with a logistic of observed default on score, fitted on a calibration sample covering a full cycle (for TTC) or recent periods plus macro (for PIT).\n\n**Then map to a master scale** and test each grade: binomial/Jeffreys tests, traffic lights, observed vs predicted over time.\n\n**Basel extra:** add a margin of conservatism for data and model weaknesses; IFRS 9 must stay unbiased.",
+  "quiz": [
+   {
+    "q": "Average predicted PD 2.0%, long-run default rate 2.6%. The intercept shift is…",
+    "o": [
+     "About +0.27",
+     "About −0.27",
+     "0.6",
+     "Zero"
+    ],
+    "a": 0,
+    "why": "ln(0.026/0.974) − ln(0.020/0.980) ≈ −3.623 − (−3.892) ≈ +0.268."
+   }
+  ],
+  "sources": [],
+  "level": 3,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-10",
+  "section": "modelling",
+  "topic": "PD in depth",
+  "title": "Documentation and validation readiness",
+  "key": "If it isn't written, it didn't happen",
+  "summary": "A model is finished when someone else can rebuild and challenge it. The development document covers purpose, data and exclusions, target and windows, sampling, variable selection with rejected alternatives, final model, performance, calibration, limitations, monitoring plan and code that reproduces every number.",
+  "body": "**The validator's first five requests**\n1. Exclusion waterfall with counts.\n2. Target definition evidence (roll-to-loss, alternatives tested).\n3. Bin tables with WoE/IV on dev and OOT.\n4. Code that reproduces the final coefficients exactly (seeded, versioned data).\n5. Monitoring thresholds: PSI, Gini drop, calibration ratio, with actions.\n\n**Limitations section:** honest weaknesses (short history, COVID period excluded, no macro in the rank model) with mitigants. Validators trust models whose limits are named.\n\n**You've now gone end to end:** purpose → target → sample → features → bins → selection → fit → discrimination → calibration → documentation. Next, take the PD into IFRS 9: lifetime PD and staging.",
+  "quiz": [
+   {
+    "q": "Which most helps a validator trust your model?",
+    "o": [
+     "A long document",
+     "Reproducible code plus named limitations with mitigants",
+     "High Gini alone",
+     "Many variables"
+    ],
+    "a": 1,
+    "why": "Reproducibility and candour about limits build trust."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
  }
 ]

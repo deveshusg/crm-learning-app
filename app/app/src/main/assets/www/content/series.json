@@ -1,0 +1,52 @@
+[
+ {
+  "id": "pd-depth",
+  "group": "Expert tracks",
+  "title": "PD modelling, end to end",
+  "level": "Intermediate → advanced",
+  "color": "#3f5f2a",
+  "desc": "From the decision a PD serves to a validated, documented model. Each step assumes the last.",
+  "cards": [
+   "pd-01",
+   "pd-02",
+   "pd-03",
+   "pd-04",
+   "pd-05",
+   "pd-06",
+   "pd-07",
+   "pd-08",
+   "pd-09",
+   "pd-10"
+  ]
+ },
+ {
+  "id": "walk-1-01",
+  "group": "CRM Portfolio walkthrough",
+  "title": "1.01 Data foundation",
+  "level": "Your notebook, block by block",
+  "color": "#24425c",
+  "desc": "Every block of notebooks/1_data/01_data_foundation.ipynb: what it does, why, and the SQL/Python behind it.",
+  "cards": [
+   "wt-df-01",
+   "wt-df-02",
+   "wt-df-03",
+   "wt-df-04",
+   "wt-df-05",
+   "wt-df-06",
+   "wt-df-07",
+   "wt-df-08",
+   "wt-df-09",
+   "wt-df-10",
+   "wt-df-11",
+   "wt-df-12",
+   "wt-df-13",
+   "wt-df-14",
+   "wt-df-15",
+   "wt-df-16",
+   "wt-df-17",
+   "wt-df-18",
+   "wt-df-19",
+   "wt-df-20"
+  ]
+ }
+]

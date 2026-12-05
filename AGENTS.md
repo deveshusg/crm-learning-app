@@ -17,6 +17,9 @@ This repo feeds Devesh's Android study app **CRM Learn** (Inshorts-style cards o
 | `content/cards/<section>.json` | cards for `regulations`, `analytics`, `modelling`, `validation`, `build`, `coding` |
 | `content/news.json` | regulatory updates, newest first |
 | `content/curriculum.json` | ordered learning path of card ids |
+| `content/series.json` | ordered series: deep tracks and notebook walkthroughs |
+| `content/cards/walkthrough.json` | cards that walk through Devesh's CRM_Portfolio notebooks (hidden section, reached via Series) |
+| `content/backlog.md` | topics waiting to become cards or series steps |
 | `content/feeds.json` | live regulator RSS feeds and keyword filter |
 | `content/deep/<card-id>.md` | long deep dives (markdown) |
 
@@ -55,8 +58,17 @@ Keep the list sorted newest first. Only credit-risk-relevant items (capital, pro
 ## Deep dives
 Save as `content/deep/<card-id>.md`, add the id to `manifest.deep`, bump `version`. Structure: concept from first principles → worked numeric example → step-by-step practice (code where useful) → common mistakes and what validators check → links to IFRS 9 / Basel / RBI → five interview Q&As.
 
+## Series (depth over breadth)
+`series.json` is a list of `{id, group, title, level, color, desc, cards:[ids in order]}`. Two kinds:
+- **Expert tracks** (group "Expert tracks"): one skill from basics to expert, each card assuming the previous one. Steps are cards in their normal section (topic = the series name), level 2-3, with worked examples.
+- **Notebook walkthroughs** (group "CRM Portfolio walkthrough"): one series per notebook in `deveshusg/CRM_Portfolio`, in notebook order. One card per block of cells: what it does, why, the key syntax, a gotcha, and the real code in `code` (trimmed to the essential lines). Cards go in `cards/walkthrough.json`, ids `wt-<notebook-slug>-NN`, `notebook` set to the path.
+Append new steps at the end of a series; never reorder existing ones (progress is tracked by card id).
+
 ## Curriculum
 `curriculum.json` is a list of modules `{title, cards:[ids]}`. When adding a foundational card, slot it into the right module.
 
-## Building the app (rarely needed)
-Content updates never need a rebuild. To rebuild: see `app/README.md`.
+## Building and releasing the app (rarely needed)
+Content updates never need a rebuild. To release a new APK: bump `versionCode`/`versionName` in `app/app/build.gradle` and `BuildConfigShim.java`, build with the **same signing key** (otherwise phones can't update in place), put the APK in `releases/`, and set `manifest.app = {code, version, apk, notes}` so the app shows "Update available". See `app/README.md`.
+
+## Library
+The Library is files on Devesh's phone (a folder he picked, or files shared into the app). Nothing in it comes from or goes to this repo. Never commit personal or client documents here: the repo is public.

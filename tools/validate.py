@@ -61,6 +61,14 @@ for m in load("curriculum.json") or []:
     for cid in m.get("cards", []):
         if cid not in ids:
             problems.append(f"curriculum: unknown card {cid}")
+if "series.json" in manifest.get("files", []):
+    for se in load("series.json") or []:
+        for k in ["id", "title", "cards"]:
+            if not se.get(k):
+                problems.append(f"series {se.get('id')}: missing {k}")
+        for cid in se.get("cards", []):
+            if cid not in ids:
+                problems.append(f"series {se.get('id')}: unknown card {cid}")
 for d in manifest.get("deep", []):
     if not (ROOT / "deep" / f"{d}.md").exists():
         problems.append(f"manifest.deep lists {d} but content/deep/{d}.md is missing")

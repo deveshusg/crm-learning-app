@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "updated": "2026-12-05",
  "files": [
   "cards/regulations.json",
@@ -8,10 +8,18 @@
   "cards/validation.json",
   "cards/build.json",
   "cards/coding.json",
+  "cards/walkthrough.json",
   "news.json",
   "sections.json",
   "curriculum.json",
-  "feeds.json"
+  "feeds.json",
+  "series.json"
  ],
- "deep": []
+ "deep": [],
+ "app": {
+  "code": 3,
+  "version": "1.2",
+  "apk": "https://github.com/deveshusg/crm-learning-app/raw/main/releases/CRM-Learn-1.2.apk",
+  "notes": "Inshorts-style swiping, Series, and a Library for files on your phone."
+ }
 }
