@@ -1,0 +1,389 @@
+[
+ {
+  "id": "m-el",
+  "section": "modelling",
+  "topic": "Foundations",
+  "title": "Expected loss: PD × LGD × EAD",
+  "key": "EL = PD × LGD × EAD",
+  "summary": "Every credit risk model feeds one of three numbers. PD: chance the borrower defaults. LGD: share of the exposure lost if they do. EAD: how much is owed at default. Multiply them and you get expected loss, the average loss you price and provide for.",
+  "body": "**Example:** home loan, EAD ₹40 lakh, PD 2% (12 months), LGD 20%.\nEL = 0.02 × 0.20 × 40,00,000 = **₹16,000** per year on average.\n\n**Expected vs unexpected loss**\n- **EL** is the mean: covered by pricing and provisions.\n- **UL** is how bad a bad year can get: covered by capital (Basel IRB at 99.9%).\n\n**Each parameter has its own model family**\n- PD: scorecards, logistic regression, ML, transition matrices\n- LGD: workout recoveries, cure/liquidation split, regression on collateral\n- EAD: balance paths for amortising loans, CCF for revolving limits\n\nStart here; every other modelling card is a deeper look at one of these three.",
+  "quiz": [
+   {
+    "q": "PD 1%, LGD 40%, EAD 500,000. EL is…",
+    "o": [
+     "2,000",
+     "200",
+     "20,000",
+     "5,000"
+    ],
+    "a": 0,
+    "why": "0.01 × 0.40 × 500,000 = 2,000."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "m-scorecard-types",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "Application vs behavioural scorecards",
+  "key": "At the door · On the book",
+  "summary": "Application scorecards score new applicants using application and bureau data; there's no payment history yet. Behavioural scorecards score existing customers monthly using how they've actually paid. Behavioural scores rank much better and feed IFRS 9 and limit management.",
+  "body": "| | Application | Behavioural |\n|---|---|---|\n| When | At origination | Monthly, on the book |\n| Data | Application form, bureau | Payment history, utilisation, bureau refresh |\n| Typical Gini | 40% to 60% | 60% to 85% |\n| Used for | Approve/decline, pricing | Limits, collections, IFRS 9 staging, Basel PD |\n\n**Also:** collections scores (who will pay if called), fraud scores, and attrition scores.\n\n**In your project:** `01_origination_scorecard` is the application score; `02_pd_12m` is behavioural (payment history at every month).",
+  "quiz": [
+   {
+    "q": "Which usually achieves a higher Gini?",
+    "o": [
+     "Application scorecard",
+     "Behavioural scorecard",
+     "They are equal",
+     "Neither ranks"
+    ],
+    "a": 1,
+    "why": "Payment history is the strongest predictor of future default."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/02_pd_12m.ipynb"
+ },
+ {
+  "id": "m-logistic",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "Logistic regression PD",
+  "key": "log(p/(1−p)) = β₀ + Σβx",
+  "summary": "The industry workhorse. Logistic regression models the log-odds of default as a linear sum of inputs (usually WoE-transformed bins). It's transparent, stable, easy to turn into a points scorecard and well understood by validators and regulators.",
+  "body": "**Steps**\n1. Binned, WoE-transformed characteristics.\n2. Shortlist by IV, correlation (|r| < 0.6 to 0.7) and VIF (< 5).\n3. Fit; keep variables with the expected sign (with ln(%G/%B) WoE, coefficients should all be negative when modelling bad) and significant p-values.\n4. Check Gini on holdout and out-of-time, and calibration.\n\n**Output:** a probability per account. Average predicted PD should equal the observed default rate on the development sample.\n\n**Why not just ML?** Logistic is the benchmark: an ML challenger must beat it materially and be explainable before it replaces it.",
+  "quiz": [
+   {
+    "q": "A WoE variable with a positive coefficient when predicting bad suggests…",
+    "o": [
+     "Strong variable",
+     "A sign problem, often multicollinearity",
+     "Overfitting is solved",
+     "Good calibration"
+    ],
+    "a": 1,
+    "why": "Under the ln(%G/%B) convention, all coefficients should share the same sign; a flip usually means collinearity."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+ },
+ {
+  "id": "m-scaling",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "From model to points: score scaling",
+  "key": "PDO: points to double the odds",
+  "summary": "Scorecards turn log-odds into points. Choose a base score at given odds (e.g. 600 points at 50:1 good:bad) and PDO, the points needed to double the odds (e.g. 20). Then Score = Offset + Factor × ln(odds), with Factor = PDO / ln 2.",
+  "body": "**Example:** 600 points at odds 50:1, PDO 20.\nFactor = 20 / ln 2 = 28.85. Offset = 600 − 28.85 × ln 50 = 600 − 112.9 = 487.1.\nA customer with good:bad odds of 100:1 scores 487.1 + 28.85 × ln 100 = **620**: double the odds, +20 points. ✔\n\n**Per-attribute points:** split the intercept and coefficient × WoE across bins so each attribute shows its points on a simple table, which is what underwriters see.\n\n**Why bother:** points are intuitive, additive and stable to communicate; PD is derived back from the score via the calibration.",
+  "quiz": [
+   {
+    "q": "With PDO = 20, going from 600 to 640 points changes odds by…",
+    "o": [
+     "2×",
+     "4×",
+     "20×",
+     "40×"
+    ],
+    "a": 1,
+    "why": "40 points = two doublings = 4×."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+ },
+ {
+  "id": "m-ml",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "Machine learning PD models",
+  "key": "GBM as challenger",
+  "summary": "Gradient boosting (XGBoost, LightGBM, scikit-learn's HistGradientBoosting) captures non-linearities and interactions automatically and often lifts Gini a few points. Banks typically use it as a challenger or within constraints (monotonicity), explained with SHAP.",
+  "body": "**Typical champion–challenger result:** logistic Gini 62%, GBM 66%. Is +4 points worth it? Weigh it against explainability, stability, monitoring effort and validation cost.\n\n**Make ML bank-ready**\n- Monotonic constraints so higher DTI can never lower risk.\n- SHAP values for reason codes (adverse action notices).\n- Calibrate probabilities (isotonic or Platt) since boosted scores aren't calibrated PDs.\n- Bootstrapped Gini intervals: is the lift real?\n\n**Your origination notebook** fits a HistGradientBoosting challenger and compares Gini with 95% intervals before choosing.",
+  "quiz": [
+   {
+    "q": "Why calibrate a gradient-boosting model's output?",
+    "o": [
+     "To raise Gini",
+     "Its scores rank well but aren't reliable probabilities",
+     "Regulators ban GBMs",
+     "To remove interactions"
+    ],
+    "a": 1,
+    "why": "Ranking power and probability accuracy are separate; calibration fixes the latter."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+ },
+ {
+  "id": "m-pit-ttc",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "PIT vs TTC PD",
+  "key": "Today's weather vs the climate",
+  "summary": "A point-in-time PD moves with the economy: it rises in recessions. A through-the-cycle PD reflects average conditions over a full cycle and stays stable. IFRS 9 wants PIT; Basel IRB wants (closer to) TTC. Most real models sit somewhere between ('hybrid').",
+  "body": "**Why it matters**\n- PIT PDs make capital procyclical (more capital needed exactly when it's scarce). Hence Basel's TTC preference.\n- IFRS 9 needs unbiased current expectations, hence PIT plus macro.\n\n**How banks get both:** build a rank-ordering score, map it to a rating grade, then calibrate grades to (a) long-run average default rates for TTC and (b) current conditions plus forecasts for PIT.\n\n**Interview trap:** 'TTC' is not 'average of PIT PDs over the cycle' for each borrower: grade migration also changes. Be precise about the philosophy of the *rating system*.",
+  "quiz": [
+   {
+    "q": "Which PD is required for IFRS 9?",
+    "o": [
+     "TTC",
+     "PIT, forward-looking",
+     "Downturn",
+     "Regulatory floor"
+    ],
+    "a": 1,
+    "why": "IFRS 9 needs unbiased, current and forward-looking estimates."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "m-master-scale",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "Calibration and the master scale",
+  "key": "Score → grade → PD",
+  "summary": "Calibration turns scores into accurate PDs. Banks map scores into rating grades on a master scale (e.g. 10 to 20 grades), each with a PD. The calibration targets a long-run average default rate (central tendency), then checks predicted vs observed by grade.",
+  "body": "**Steps**\n1. Choose the central tendency: long-run average default rate (TTC) or current (PIT).\n2. Fit a mapping from score to PD (logistic on score; or Bayesian / isotonic).\n3. Bucket into master-scale grades with fixed PD boundaries shared across all models.\n4. Test: binomial test per grade, Jeffreys test, traffic lights.\n\n**Why a master scale:** comparable grades across retail, SME and corporate; easier limits, pricing and reporting.\n\n**Watch:** grade concentration (no grade with >30% of exposures) and monotone default rates by grade.",
+  "quiz": [
+   {
+    "q": "A master scale lets a bank…",
+    "o": [
+     "Skip validation",
+     "Compare PDs on one grade system across models",
+     "Avoid calibration",
+     "Remove TTC"
+    ],
+    "a": 1,
+    "why": "Shared grade boundaries make ratings comparable bank-wide."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "m-lifetime-pd",
+  "section": "modelling",
+  "topic": "Lifetime PD",
+  "title": "Lifetime PD: term structures",
+  "key": "PD over every future year",
+  "summary": "Stage 2 and 3 ECL need a PD for each future period, not just 12 months. Main methods: chain a monthly or annual transition matrix (Markov), fit a survival or hazard model, or extrapolate vintage curves. Output: cumulative and marginal PD by year.",
+  "body": "**Cumulative vs marginal**\nCumulative PD(t) = chance of default by t. Marginal PD(t) = Cum(t) − Cum(t−1): default *in* year t.\n\n**Methods**\n- **Markov chain:** P(t) = Mᵗ for a monthly transition matrix M with default absorbing. Simple; assumes no memory.\n- **Survival / hazard:** discrete-time logistic or Cox on loan-months; handles censoring and covariates (MOB, macro).\n- **Vintage-based:** use observed cumulative curves of older vintages, scaled to the loan's current PD.\n\n**Backtest:** compare predicted cumulative default at 12, 24, 36 months with what happened. Your `03_pd_lifetime` notebook does this and refits on the latest 36 months.",
+  "quiz": [
+   {
+    "q": "Marginal PD for year 3 equals…",
+    "o": [
+     "Cumulative PD year 3",
+     "Cum PD(3) − Cum PD(2)",
+     "PD(1) × 3",
+     "1 − survival(3)"
+    ],
+    "a": 1,
+    "why": "Marginal = increase in cumulative PD during that year."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/03_pd_lifetime.ipynb"
+ },
+ {
+  "id": "m-markov",
+  "section": "modelling",
+  "topic": "Lifetime PD",
+  "title": "Markov transition matrix PD",
+  "key": "Pᵗ = Mᵗ",
+  "summary": "Estimate a monthly matrix of moves between states (current, 30, 60, 90, default, prepaid). Raise it to the power t to forecast where today's loans will be in t months. The default column of Mᵗ is the cumulative PD by starting state.",
+  "body": "**Build**\n1. States per loan-month, with default and prepay as absorbing states.\n2. Count transitions over a fit window (e.g. the latest 36 months), normalise rows.\n3. Multiply: M¹² gives 12-month outcomes, M³⁶ three-year outcomes.\n\n**Strengths:** captures delinquency dynamics, easy to explain, uses all data.\n**Weaknesses:** memoryless (a loan that just cured is treated like one always current), homogeneous across borrowers unless segmented, and static unless you add macro.\n\n**Tip:** segment matrices by product, LTV band or score band, and scale them by scenario.",
+  "quiz": [
+   {
+    "q": "In a Markov PD model, default is…",
+    "o": [
+     "A transient state",
+     "An absorbing state",
+     "Ignored",
+     "Merged with prepay"
+    ],
+    "a": 1,
+    "why": "Once a loan defaults it stays there in the chain."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/03_pd_lifetime.ipynb"
+ },
+ {
+  "id": "m-survival",
+  "section": "modelling",
+  "topic": "Lifetime PD",
+  "title": "Survival and hazard models",
+  "key": "Time to default",
+  "summary": "Survival models predict *when* default happens, using loan-month data where loans that haven't defaulted yet are 'censored'. A discrete-time hazard model is just a logistic regression on loan-months with months on book and macro variables as inputs.",
+  "body": "**Discrete-time hazard:** h(t) = P(default at t | survived to t−1) = logistic(β₀ + f(MOB) + βx + γ·macro_t).\nSurvival S(t) = Π (1 − h(k)); cumulative PD = 1 − S(t).\n\n**Why it's attractive for IFRS 9:** handles censoring properly, uses every loan-month, and macro variables enter naturally for scenario PDs.\n\n**Competing risks:** prepayment also ends a loan. Ignoring it overstates lifetime PD for mortgages; model default and prepay jointly or use cause-specific hazards.",
+  "quiz": [
+   {
+    "q": "Why can't you just drop loans that haven't defaulted yet?",
+    "o": [
+     "They're fraud",
+     "They are censored; dropping them biases PD up",
+     "They have no data",
+     "Regulation"
+    ],
+    "a": 1,
+    "why": "Censored loans contribute survival time; dropping them overstates risk."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "m-macro",
+  "section": "modelling",
+  "topic": "Lifetime PD",
+  "title": "Macro overlays and scenario PDs",
+  "key": "PD × scenario multiplier",
+  "summary": "To make PDs forward-looking, fit how default rates move with macro variables (unemployment, house prices, rates), then convert each scenario into PD multipliers per period, reverting to long-run levels after the forecast horizon.",
+  "body": "**Simple, robust approach**\n1. Portfolio default rate (quarterly) vs lagged macro variables; choose few variables with sensible signs.\n2. Predict default rate under base, up and down scenarios.\n3. Multiplier = scenario rate ÷ long-run average rate; apply to loan-level PIT or TTC PDs (often in log-odds space).\n4. Revert to 1.0 over years 3 to 5.\n\n**Sanity checks:** signs (unemployment up → PD up), stationarity of series, no overfitting on one recession, and stable results if one year is dropped.\n\nYour `04_scenarios` notebook also treats the 2020 forbearance period as a special case, which is exactly the sort of judgement validators ask about.",
+  "quiz": [
+   {
+    "q": "Why apply macro multipliers in log-odds space?",
+    "o": [
+     "Faster",
+     "Keeps PDs between 0 and 1 and behaves proportionally",
+     "Regulators require it",
+     "Raises Gini"
+    ],
+    "a": 1,
+    "why": "Scaling odds avoids PDs above 100% for risky loans."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/04_scenarios.ipynb"
+ },
+ {
+  "id": "m-lgd",
+  "section": "modelling",
+  "topic": "LGD",
+  "title": "LGD modelling",
+  "key": "Loss ÷ exposure at default",
+  "summary": "LGD is measured on defaulted loans: (EAD − discounted recoveries + costs) ÷ EAD. Retail LGD models usually split cures from liquidations, then model loss on liquidation from collateral (LTV, house price change, time to sale).",
+  "body": "**Workout LGD for one loan**\nEAD 100; recoveries 70 received after 2 years, costs 5; discount rate 8%.\nPV recoveries = 70 / 1.08² = 60.0. LGD = (100 − 60.0 + 5) ÷ 100 = **45%**.\n\n**Two-stage model (mortgages)**\nLGD = P(cure) × LGD_cure + (1 − P(cure)) × LGD_liquidation\n- P(cure): logistic on LTV, arrears, MOB.\n- Loss on liquidation: indexed LTV, forced-sale haircut, costs, time to sale.\n\n**Issues:** incomplete workouts (open defaults; use only resolved or estimate the rest), downturn LGD for Basel, and discount rate choice.\n\nYour `05_lgd` notebook computes loss given liquidation with discounting and tests it on later dispositions.",
+  "quiz": [
+   {
+    "q": "Why discount recoveries in LGD?",
+    "o": [
+     "Accounting rule only",
+     "Money received later is worth less",
+     "To raise LGD artificially",
+     "Basel ignores it"
+    ],
+    "a": 1,
+    "why": "Time value of money: delayed recoveries are worth less than at default."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/05_lgd.ipynb"
+ },
+ {
+  "id": "m-ead",
+  "section": "modelling",
+  "topic": "EAD",
+  "title": "EAD and CCF",
+  "key": "EAD = Drawn + CCF × Undrawn",
+  "summary": "For term loans, EAD is the expected balance at default, following the amortisation schedule (adjusted for missed payments). For revolving products (cards, overdrafts), borrowers draw down as they get into trouble, so EAD = drawn + CCF × undrawn limit.",
+  "body": "**CCF estimation (cards)**\nCCF = (Balance at default − Balance at reference date) ÷ (Limit − Balance at reference date), usually 12 months before default.\nExample: limit 1,00,000, balance 40,000 a year before, 85,000 at default → CCF = 45,000 / 60,000 = **75%**.\n\n**Amortising loans:** EAD at t = scheduled balance at t + accrued arrears. Your `06_ead` notebook compares two ways of predicting EAD by horizon.\n\n**Watch:** CCFs above 100% or below 0 (cap or floor with care), and limit changes between reference and default dates.",
+  "quiz": [
+   {
+    "q": "Drawn 40, limit 100, CCF 50%. EAD is…",
+    "o": [
+     "40",
+     "70",
+     "50",
+     "100"
+    ],
+    "a": 1,
+    "why": "40 + 0.5 × 60 = 70."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/06_ead.ipynb"
+ },
+ {
+  "id": "m-lowdefault",
+  "section": "modelling",
+  "topic": "PD models",
+  "title": "Low-default portfolios",
+  "key": "When defaults are rare",
+  "summary": "Sovereigns, banks, large corporates and prime mortgages may have only a handful of defaults. You can't fit or backtest PDs the usual way, so banks use expert scorecards, external ratings mapping, and conservative statistical estimates such as Pluto–Tasche upper bounds.",
+  "body": "**Toolkit**\n- Shadow ratings: map to agency ratings and their long-run default rates.\n- Expert judgement scorecards (financial ratios + qualitative factors), validated by ranking against agency ratings.\n- Pluto–Tasche: the PD that would make observing ≤ the actual defaults unlikely at a chosen confidence; gives an upper-bound PD per grade.\n- Bayesian approaches with priors.\n\n**Validation:** focus on discrimination vs external benchmarks and on qualitative review; binomial backtests have little power.",
+  "quiz": [
+   {
+    "q": "Pluto–Tasche gives…",
+    "o": [
+     "The exact PD",
+     "A conservative upper-bound PD for low-default grades",
+     "An LGD estimate",
+     "A CCF"
+    ],
+    "a": 1,
+    "why": "It's a confidence-based upper bound when defaults are few."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ }
+]

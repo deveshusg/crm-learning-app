@@ -1,0 +1,171 @@
+[
+ {
+  "id": "b-vintage",
+  "section": "build",
+  "topic": "Portfolio analysis",
+  "title": "Build: a vintage analysis from a loan tape",
+  "key": "7 steps, one chart",
+  "summary": "Recipe: take loan-level origination and monthly performance data, mark each loan's first default and its months on book, then compute cumulative default rate per vintage by age, censoring young vintages. Result: one line per vintage.",
+  "body": "**Inputs:** loans (loan_id, orig_quarter, first_payment_month), performance (loan_id, month, dpd).\n\n**Steps**\n1. **Default flag per loan-month:** dpd ≥ 90 (your `DEFAULT_DPD`).\n2. **First default per loan:** min(month) where default; MOB at default = months since first payment + 1.\n3. **Vintage size:** loans per vintage (the denominator never shrinks; prepaid loans stay in it for a cumulative rate).\n4. **Defaults by vintage × MOB:** count first defaults at each age.\n5. **Cumulative sum** over MOB within vintage, divide by vintage size.\n6. **Censor:** for each vintage, drop ages beyond what it could have reached by T (minus a first-payment lag).\n7. **Plot** MOB vs cumulative rate, one line per vintage; add a 24-month comparison table.\n\n**Checks:** cumulative rates never decrease; vintage sizes reconcile to the loan table; no MOB beyond T.\n\n**Open your notebook:** `2_portfolio_analysis/01_vintage.ipynb` implements exactly these steps in DuckDB.",
+  "quiz": [
+   {
+    "q": "In a cumulative vintage default rate, prepaid loans…",
+    "o": [
+     "Are removed from the denominator",
+     "Stay in the denominator",
+     "Count as defaults",
+     "Are imputed"
+    ],
+    "a": 1,
+    "why": "The cumulative rate is over all loans booked in the vintage."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb"
+ },
+ {
+  "id": "b-rollrate",
+  "section": "build",
+  "topic": "Portfolio analysis",
+  "title": "Build: a roll rate matrix",
+  "key": "States → pairs → matrix",
+  "summary": "Recipe: assign one delinquency state to each loan-month, pair each month with the next month for the same loan, count the pairs and divide each row by its total. Then read cure, stay and roll-forward rates off the matrix.",
+  "body": "**Steps**\n1. **State per loan-month:** C (current), 1-29, 30-59, 60-89, 90+, D (default/charge-off), P (prepaid). Make D and P absorbing.\n2. **Next state:** `LEAD(state) OVER (PARTITION BY loan_id ORDER BY month)` in DuckDB.\n3. **Count pairs:** `GROUP BY state, next_state`.\n4. **Normalise rows:** divide by the row total → probabilities summing to 1.\n5. **Pivot** to a matrix; show as a heatmap.\n6. **Roll-forward and cure rates** per bucket over time, to see if collections are working.\n7. **Save monthly counts** for the lifetime PD notebook.\n\n**Checks:** each row sums to 1; no transitions out of absorbing states; loan-months reconcile.\n\nYour `2_portfolio_analysis/02_roll_rates.ipynb` also tracks forbearance flows.",
+  "quiz": [
+   {
+    "q": "Which SQL window function gets next month's state?",
+    "o": [
+     "LAG",
+     "LEAD",
+     "ROW_NUMBER",
+     "RANK"
+    ],
+    "a": 1,
+    "why": "LEAD looks forward; LAG looks back."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/02_roll_rates.ipynb",
+  "code": "SELECT state, next_state, count(*) AS n\nFROM (\n  SELECT loan_id, month, state,\n         LEAD(state) OVER (PARTITION BY loan_id ORDER BY month) AS next_state\n  FROM loan_months\n)\nWHERE next_state IS NOT NULL\nGROUP BY state, next_state"
+ },
+ {
+  "id": "b-scorecard",
+  "section": "build",
+  "topic": "PD models",
+  "title": "Build: an application scorecard",
+  "key": "Bins → WoE → logit → points",
+  "summary": "Recipe: define bad and windows, split samples, bin each characteristic, compute WoE and IV, shortlist, fit logistic regression, check signs and Gini, scale to points, calibrate, and pick a cut-off. Ten steps, each with a check.",
+  "body": "1. **Population:** accounts booked in the window; exclusions waterfall.\n2. **Target:** bad = 90+ DPD (or charge-off) within 24 months.\n3. **Split:** development / in-time holdout / out-of-time.\n4. **Fine → coarse classing** on development only; missing gets its own bin.\n5. **WoE and IV;** drop IV < 0.02, investigate IV > 0.5.\n6. **Correlation and VIF** shortlist.\n7. **Fit logistic** on WoE; all coefficients same sign; p-values OK.\n8. **Discrimination:** Gini with bootstrap CIs on all three samples.\n9. **Scale** to points (base score, odds, PDO) and calibrate PD by band.\n10. **Cut-off:** trade-off table of approval rate vs bad rate; agree with business.\n\n**Optional:** GBM challenger and a reasoned 'keep or replace' decision.\n\nYour `3_model_development/01_origination_scorecard.ipynb` follows this sequence.",
+  "quiz": [
+   {
+    "q": "Where should bins be fitted?",
+    "o": [
+     "Full data",
+     "Development sample only",
+     "Out-of-time sample",
+     "Holdout"
+    ],
+    "a": 1,
+    "why": "Fitting on everything leaks test information."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+ },
+ {
+  "id": "b-pd12m",
+  "section": "build",
+  "topic": "PD models",
+  "title": "Build: a 12-month behavioural PD",
+  "key": "Snapshots and labels",
+  "summary": "Recipe: take monthly snapshots of performing loans, build payment-history features as of each snapshot, label whether each loan defaults in the next 12 months, then fit and calibrate a model, testing by time.",
+  "body": "1. **Snapshots:** e.g. every quarter-end, loans not in default.\n2. **Features at snapshot:** months since last delinquency, max DPD last 12m, current LTV, MOB, rate, score.\n3. **Label:** default within (t, t+12]. Drop snapshots without 12 months of future data (censored).\n4. **Split by loan** and by time.\n5. **Fit** logistic on banded features.\n6. **Rank:** Gini with intervals.\n7. **Calibrate over time:** observed vs predicted by quarter, and by PD band on test.\n\n**Pitfall:** the same loan appears in many snapshots; split by loan_id and use grouped bootstraps.",
+  "quiz": [
+   {
+    "q": "Snapshots in the last 11 months before T are dropped because…",
+    "o": [
+     "They're too risky",
+     "Their 12-month outcome isn't fully observed",
+     "Regulation",
+     "Too few loans"
+    ],
+    "a": 1,
+    "why": "They're censored: the outcome window isn't complete."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/02_pd_12m.ipynb"
+ },
+ {
+  "id": "b-ecl",
+  "section": "build",
+  "topic": "IFRS 9",
+  "title": "Build: an IFRS 9 ECL engine",
+  "key": "Stage → PD curve → LGD → EAD → sum",
+  "summary": "Recipe: for every live loan at the reporting date, assign a stage, take its PD term structure per scenario, its LGD and EAD path, compute discounted expected loss per period, sum over 12 months or lifetime, weight scenarios, then explain movements.",
+  "body": "1. **Inputs at T:** live book with origination PD, current PD, DPD, balance, rate, term.\n2. **Staging:** SICR rule (PD ratio, backstop 30 DPD), Stage 3 = default.\n3. **PD curve per scenario:** loan-level 12m PD × term-structure shape × scenario multipliers.\n4. **LGD per scenario:** e.g. house-price path into indexed LTV.\n5. **EAD path:** amortisation schedule.\n6. **ECL per period:** marginal PD × LGD × EAD × discount factor at EIR.\n7. **Horizon:** 12 months (Stage 1) or lifetime (Stage 2/3).\n8. **Weight scenarios.**\n9. **Post-model adjustments** with documented reasons.\n10. **Movement analysis T−1 → T:** new loans, repayments, stage transfers, model changes, macro.\n11. **Hand-check one loan.**\n\nYour `4_ifrs9_ecl/02_ecl.ipynb` does all of this, including the hand-worked loan.",
+  "quiz": [
+   {
+    "q": "Which ECL horizon applies to Stage 1?",
+    "o": [
+     "Lifetime",
+     "12 months",
+     "36 months",
+     "Until maturity"
+    ],
+    "a": 1,
+    "why": "Stage 1 = 12-month ECL."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/4_ifrs9_ecl/02_ecl.ipynb"
+ },
+ {
+  "id": "b-validation",
+  "section": "build",
+  "topic": "Validation",
+  "title": "Build: a model validation pack",
+  "key": "Replicate · test · rate",
+  "summary": "Recipe for validating a model you didn't build: check scope and data, replicate the key results, test discrimination, calibration and stability, run sensitivities and benchmarks, review implementation, then write findings with severity and an overall rating.",
+  "body": "1. **Scope:** model purpose, use, materiality tier.\n2. **Data:** lineage, waterfall, quality checks; compare to source totals.\n3. **Replicate:** rebuild bins, coefficients, PDs; differences explained.\n4. **Discrimination:** Gini/KS on dev, holdout, OOT with CIs.\n5. **Calibration:** grade-level binomial/Jeffreys, over time.\n6. **Stability:** PSI/CSI.\n7. **Sensitivity and benchmarks.**\n8. **Implementation:** production scores = model scores on a sample.\n9. **Findings:** high/medium/low with remediation and owners.\n10. **Rating:** fit for use / with conditions / not fit.\n\nOne notebook per model in your `5_model_validation` folder, ending with findings and rating.",
+  "quiz": [
+   {
+    "q": "'Implementation testing' checks…",
+    "o": [
+     "Gini",
+     "That production scores match the approved model",
+     "PSI",
+     "Data lineage"
+    ],
+    "a": 1,
+    "why": "The model in production must be the one that was validated."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb"
+ }
+]

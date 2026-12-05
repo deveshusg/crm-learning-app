@@ -1,0 +1,142 @@
+[
+ {
+  "title": "1 · Foundations",
+  "cards": [
+   "m-el",
+   "ifrs9-why",
+   "basel-why",
+   "basel-rwa",
+   "basel-capital-ratios",
+   "rbi-irac",
+   "rbi-sma"
+  ]
+ },
+ {
+  "title": "2 · Data and target",
+  "cards": [
+   "an-eda",
+   "an-default-def",
+   "an-windows",
+   "an-exclusions",
+   "an-sampling",
+   "py-path-cwd",
+   "py-pathlib",
+   "db-what",
+   "db-connect-attach",
+   "db-sql-df"
+  ]
+ },
+ {
+  "title": "3 · Portfolio analytics",
+  "cards": [
+   "an-vintage",
+   "b-vintage",
+   "an-rollrate",
+   "b-rollrate",
+   "an-flowrate",
+   "an-seasoning",
+   "db-temp-tables",
+   "db-filter-quantile"
+  ]
+ },
+ {
+  "title": "4 · Scorecards",
+  "cards": [
+   "m-scorecard-types",
+   "an-binning",
+   "an-woe-iv",
+   "an-segmentation",
+   "v-vif",
+   "m-logistic",
+   "m-scaling",
+   "an-reject-inference",
+   "b-scorecard",
+   "sk-split-fit",
+   "pd-core"
+  ]
+ },
+ {
+  "title": "5 · Validation",
+  "cards": [
+   "v-gini",
+   "v-ks",
+   "v-calibration",
+   "m-master-scale",
+   "v-backtest",
+   "v-sensitivity",
+   "an-psi",
+   "v-validation-scope",
+   "b-validation",
+   "sk-metrics"
+  ]
+ },
+ {
+  "title": "6 · PD for IFRS 9",
+  "cards": [
+   "m-pit-ttc",
+   "b-pd12m",
+   "m-lifetime-pd",
+   "m-markov",
+   "m-survival",
+   "m-macro",
+   "np-core",
+   "pd-dates"
+  ]
+ },
+ {
+  "title": "7 · LGD and EAD",
+  "cards": [
+   "m-lgd",
+   "m-ead",
+   "an-cure"
+  ]
+ },
+ {
+  "title": "8 · Regulation in depth",
+  "cards": [
+   "ifrs9-stages",
+   "ifrs9-sicr",
+   "ifrs9-ecl",
+   "ifrs9-fli",
+   "ifrs9-vs-basel",
+   "ifrs9-poci-eir",
+   "b-ecl",
+   "basel-sa-irb",
+   "basel-irb-formula",
+   "basel-output-floor",
+   "basel-names",
+   "basel-liquidity",
+   "eu-dod",
+   "uk-basel31",
+   "eu-crr3",
+   "rbi-ecl-2026",
+   "rbi-sa-2026",
+   "rbi-crar",
+   "rbi-digital-colending",
+   "us-b3e"
+  ]
+ },
+ {
+  "title": "9 · ML and model risk",
+  "cards": [
+   "m-ml",
+   "m-lowdefault",
+   "uk-ss123",
+   "v-monitoring",
+   "mpl-style"
+  ]
+ },
+ {
+  "title": "10 · Engineering habits",
+  "cards": [
+   "py-assert",
+   "py-os-replace",
+   "py-zip-shutil",
+   "py-fstrings",
+   "py-comprehensions",
+   "py-time",
+   "db-parquet",
+   "db-read-text"
+  ]
+ }
+]

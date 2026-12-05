@@ -1,0 +1,223 @@
+[
+ {
+  "id": "v-gini",
+  "section": "validation",
+  "topic": "Discrimination",
+  "title": "Gini, AUC and the ROC curve",
+  "key": "Gini = 2 × AUC − 1",
+  "summary": "Discrimination asks: does the model rank bads above goods? AUC is the chance a random bad scores riskier than a random good. Gini = 2·AUC − 1. Retail application scorecards often sit at 40% to 60% Gini; behavioural at 60% to 85%.",
+  "body": "**ROC curve:** plot true positive rate (bads caught) against false positive rate (goods flagged) as the cut-off moves. AUC is the area under it; 0.5 = random, 1.0 = perfect.\n\n**CAP / Lorenz curve:** cumulative share of bads captured against cumulative population, sorted riskiest first. Gini (accuracy ratio) = area between model and random ÷ area between perfect and random.\n\n**Report it properly**\n- On development, holdout and out-of-time.\n- With 95% bootstrap intervals: a 2-point Gini difference is often noise.\n- By segment and over time in monitoring.\n\n```python\nfrom sklearn.metrics import roc_auc_score\ngini = 2 * roc_auc_score(y_true, pd_pred) - 1\n```",
+  "quiz": [
+   {
+    "q": "AUC 0.80 corresponds to a Gini of…",
+    "o": [
+     "40%",
+     "60%",
+     "80%",
+     "30%"
+    ],
+    "a": 1,
+    "why": "2 × 0.80 − 1 = 0.60."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/5_model_validation/02_origination_scorecard.ipynb"
+ },
+ {
+  "id": "v-ks",
+  "section": "validation",
+  "topic": "Discrimination",
+  "title": "KS statistic",
+  "key": "Max gap between curves",
+  "summary": "The Kolmogorov–Smirnov statistic is the largest gap between the cumulative score distributions of goods and bads. It also tells you the score where separation is greatest, which is handy for cut-off discussions. Typical retail values: 30% to 50%.",
+  "body": "**Compute:** sort by score; at each score, cum % of bads − cum % of goods; KS = max of that gap.\n\n**KS vs Gini:** KS looks at one point; Gini summarises the whole curve. Report Gini as the main measure and KS as a supporting one.\n\n```python\nfrom scipy.stats import ks_2samp\nks = ks_2samp(score[y == 1], score[y == 0]).statistic\n```",
+  "quiz": [
+   {
+    "q": "KS measures…",
+    "o": [
+     "Average gap across scores",
+     "The maximum gap between good and bad cumulative distributions",
+     "Calibration",
+     "Stability"
+    ],
+    "a": 1,
+    "why": "KS is the single largest separation."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "v-calibration",
+  "section": "validation",
+  "topic": "Calibration",
+  "title": "Calibration testing",
+  "key": "Predicted vs observed",
+  "summary": "A model can rank well and still predict the wrong level of PD. Calibration tests compare predicted with observed default rates, overall and per grade: binomial or Jeffreys tests per grade, Hosmer–Lemeshow across bands, and traffic-light summaries over time.",
+  "body": "**Per-grade binomial test:** given n loans with predicted PD p, the number of defaults d should be plausible under Binomial(n, p). If d is far above the upper bound, the grade is under-predicting.\n\n**Example:** grade with 2,000 loans, PD 1% → expected 20 defaults; 95% range roughly 12 to 29. Observing 35 → red flag.\n\n**Jeffreys test** (ECB uses it) adds a Bayesian prior; good for low default counts.\n\n**Over time:** chart observed vs predicted by quarter. Persistent gaps mean the model needs recalibration, not necessarily a rebuild.\n\nYour `02_pd_12m` notebook plots calibration over time and by PD band.",
+  "quiz": [
+   {
+    "q": "A model ranks well but predicts 1% where 3% default. It needs…",
+    "o": [
+     "A rebuild",
+     "Recalibration",
+     "Nothing",
+     "More variables"
+    ],
+    "a": 1,
+    "why": "Ranking is fine; the level is off, so recalibrate."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/02_pd_12m.ipynb"
+ },
+ {
+  "id": "v-backtest",
+  "section": "validation",
+  "topic": "Calibration",
+  "title": "Backtesting",
+  "key": "Did the predictions come true?",
+  "summary": "Backtesting checks past predictions against realised outcomes: PDs against defaults, LGDs against realised losses, EADs against balances at default, lifetime curves against cumulative defaults at 12, 24, 36 months. It's annual for most regulatory models.",
+  "body": "**What to backtest**\n- PD: observed vs predicted by grade and in total; Gini on the new cohort.\n- LGD: realised losses on newly closed workouts vs predicted.\n- EAD/CCF: realised vs predicted at default.\n- IFRS 9: lifetime PD at multiple horizons; ECL vs realised write-offs over time.\n\n**Interpreting:** one bad year in a recession may be expected for a TTC model; three years drifting one way is a model problem.",
+  "quiz": [
+   {
+    "q": "A TTC PD model underpredicts defaults in one recession year. Most likely…",
+    "o": [
+     "The model is broken",
+     "Expected; TTC doesn't follow the cycle",
+     "LGD is wrong",
+     "Data error"
+    ],
+    "a": 1,
+    "why": "TTC PDs don't rise with the cycle, so one-year gaps in recessions are normal."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/03_pd_lifetime.ipynb"
+ },
+ {
+  "id": "v-validation-scope",
+  "section": "validation",
+  "topic": "Validation process",
+  "title": "What an independent validation covers",
+  "key": "Data · Method · Performance · Use",
+  "summary": "Independent validation challenges a model end to end: conceptual soundness, data quality, methodology choices, implementation, performance (discrimination, calibration, stability), and appropriate use. It ends with findings rated by severity and an overall model rating.",
+  "body": "**Typical report structure**\n1. Scope and model purpose\n2. Data: lineage, exclusions waterfall, quality checks\n3. Methodology: target, segmentation, variable selection, alternatives considered\n4. Replication: re-run the build independently\n5. Performance: Gini, KS, calibration, stability, sensitivity, benchmarks\n6. Implementation and use test\n7. Findings (high/medium/low) and conditions of approval\n\nYour `5_model_validation` folder follows this, ending in `09_findings_and_rating`.",
+  "quiz": [
+   {
+    "q": "Replication in validation means…",
+    "o": [
+     "Copying the model doc",
+     "Independently rebuilding results to confirm them",
+     "Running it twice",
+     "Backtesting"
+    ],
+    "a": 1,
+    "why": "Validators re-run the build to check results and code."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/5_model_validation/09_findings_and_rating.ipynb"
+ },
+ {
+  "id": "v-sensitivity",
+  "section": "validation",
+  "topic": "Validation process",
+  "title": "Sensitivity and benchmarking",
+  "key": "What if?",
+  "summary": "Sensitivity tests shock inputs and assumptions (macro paths, LGD haircuts, staging thresholds) to see how much outputs move. Benchmarking compares the model with simpler alternatives or external data (agency ratings, bureau scores, peer PDs).",
+  "body": "**Examples**\n- ECL with SICR multiplier at 2× vs 3×.\n- Scenario weights 30/40/30 vs 20/50/30.\n- LGD with house prices −10% more.\n- Gini of model vs bureau score alone.\n\n**Why it matters:** shows which assumptions drive results, so governance can focus where judgement matters most.",
+  "quiz": [
+   {
+    "q": "Benchmarking a PD model against the bureau score alone checks…",
+    "o": [
+     "Calibration",
+     "Whether the model adds value over a simple alternative",
+     "Stability",
+     "Data quality"
+    ],
+    "a": 1,
+    "why": "If the bureau score alone ranks as well, the model adds little."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "v-monitoring",
+  "section": "validation",
+  "topic": "Monitoring",
+  "title": "Ongoing model monitoring",
+  "key": "Traffic lights",
+  "summary": "Monitoring runs every month or quarter: score stability (PSI), input stability (CSI), discrimination (Gini), calibration (observed vs predicted), overrides and data quality. Each metric gets green, amber, red thresholds and red triggers a review.",
+  "body": "**A typical dashboard**\n| Metric | Green | Amber | Red |\n|---|---|---|---|\n| PSI | <0.10 | 0.10-0.25 | >0.25 |\n| Gini drop vs dev | <5 pts | 5-10 pts | >10 pts |\n| Obs/pred default ratio | 0.8-1.2 | 0.6-0.8 or 1.2-1.5 | outside |\n\n**Explain, don't just report:** if PSI is amber, say which inputs moved and whether it's a mix change (new channel) or genuine deterioration.\n\nYour `6_monitoring/01_monitoring.ipynb` does drift explanation and calibration over time.",
+  "quiz": [
+   {
+    "q": "Score PSI turns amber but Gini and calibration are fine. The usual action is…",
+    "o": [
+     "Rebuild the model",
+     "Investigate which inputs moved and monitor",
+     "Switch it off",
+     "Ignore it"
+    ],
+    "a": 1,
+    "why": "Drift alone isn't failure; understand it and keep watching."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/6_monitoring/01_monitoring.ipynb"
+ },
+ {
+  "id": "v-vif",
+  "section": "validation",
+  "topic": "Validation process",
+  "title": "Multicollinearity: correlation and VIF",
+  "key": "VIF < 5",
+  "summary": "When inputs are highly correlated, coefficients become unstable and can flip sign, even if predictions look fine. Check pairwise correlations and the variance inflation factor: VIF = 1 ÷ (1 − R²) from regressing one input on all the others. Above 5 to 10 is a problem.",
+  "body": "**Fix it:** drop one of each correlated pair (keep the higher IV or more intuitive one), combine them, or use regularisation.\n\n```python\nfrom statsmodels.stats.outliers_influence import variance_inflation_factor\nvif = [variance_inflation_factor(X.values, i) for i in range(X.shape[1])]\n```\n\n**Note:** add a constant column to X before computing VIF, or results are misleading.",
+  "quiz": [
+   {
+    "q": "VIF of 10 means the input's coefficient variance is…",
+    "o": [
+     "10% higher",
+     "10 times what it would be without collinearity",
+     "Irrelevant",
+     "Zero"
+    ],
+    "a": 1,
+    "why": "VIF scales the variance of the coefficient estimate."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ }
+]

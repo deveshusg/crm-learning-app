@@ -1,0 +1,51 @@
+{
+ "feeds": [
+  {
+   "name": "RBI notifications",
+   "region": "India",
+   "url": "https://www.rbi.org.in/notifications_rss.xml"
+  },
+  {
+   "name": "RBI press releases",
+   "region": "India",
+   "url": "https://www.rbi.org.in/pressreleases_rss.xml"
+  },
+  {
+   "name": "PRA publications",
+   "region": "UK",
+   "url": "https://www.bankofengland.co.uk/rss/prudential-regulation-publications"
+  },
+  {
+   "name": "EBA news",
+   "region": "EU",
+   "url": "https://www.eba.europa.eu/rss.xml"
+  },
+  {
+   "name": "Fed banking regulation",
+   "region": "US",
+   "url": "https://www.federalreserve.gov/feeds/press_bcreg.xml"
+  }
+ ],
+ "keywords": [
+  "credit",
+  "capital",
+  "provision",
+  "ecl",
+  "expected credit",
+  "basel",
+  "risk",
+  "default",
+  "npa",
+  "asset classification",
+  "irb",
+  "rwa",
+  "leverage",
+  "liquidity",
+  "stress",
+  "model",
+  "ifrs",
+  "loan",
+  "lending",
+  "prudential"
+ ]
+}

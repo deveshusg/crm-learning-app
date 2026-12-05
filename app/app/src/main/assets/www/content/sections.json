@@ -1,0 +1,62 @@
+[
+ {
+  "id": "review",
+  "name": "Review",
+  "icon": "review",
+  "color": "#e3120b"
+ },
+ {
+  "id": "curriculum",
+  "name": "Curriculum",
+  "icon": "path",
+  "color": "#121212"
+ },
+ {
+  "id": "news",
+  "name": "Regulatory updates",
+  "icon": "news",
+  "color": "#e3120b"
+ },
+ {
+  "id": "regulations",
+  "name": "Regulations",
+  "icon": "law",
+  "color": "#2e6f8e"
+ },
+ {
+  "id": "analytics",
+  "name": "Credit risk analytics",
+  "icon": "chart",
+  "color": "#7a5a12"
+ },
+ {
+  "id": "modelling",
+  "name": "Modelling",
+  "icon": "model",
+  "color": "#3f5f2a"
+ },
+ {
+  "id": "validation",
+  "name": "Validation & monitoring",
+  "icon": "check",
+  "color": "#6b3a6e"
+ },
+ {
+  "id": "build",
+  "name": "How to build it",
+  "icon": "build",
+  "color": "#a1401c"
+ },
+ {
+  "id": "coding",
+  "name": "Coding",
+  "icon": "code",
+  "color": "#24425c"
+ },
+ {
+  "id": "saved",
+  "name": "Saved",
+  "icon": "star",
+  "color": "#121212"
+ }
+]

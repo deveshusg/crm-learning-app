@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "updated": "2026-12-05",
+ "files": [
+  "cards/regulations.json",
+  "cards/analytics.json",
+  "cards/modelling.json",
+  "cards/validation.json",
+  "cards/build.json",
+  "cards/coding.json",
+  "news.json",
+  "sections.json",
+  "curriculum.json",
+  "feeds.json"
+ ],
+ "deep": []
+}

@@ -1,0 +1,414 @@
+[
+ {
+  "id": "an-default-def",
+  "section": "analytics",
+  "topic": "Target definition",
+  "title": "Defining 'bad': the target variable",
+  "key": "Bad = 90+ DPD within window",
+  "summary": "Every PD model predicts one event, so define it first: what counts as default (e.g. 90+ days past due, write-off, bankruptcy, forbearance), measured over which window, at loan or customer level. A sloppy definition quietly breaks every model built on it.",
+  "body": "**Typical retail definition:** ever 90+ DPD (or charge-off, or a UTP event) within the performance window.\n\n**Decisions to write down**\n- DPD threshold (90 is regulatory; 60 is sometimes used as an earlier 'bad' for scorecards).\n- Treatment of forbearance, fraud, deceased, prepaid loans.\n- *Indeterminates*: e.g. max 30 to 59 DPD, neither good nor bad, usually excluded from development.\n- Loan level vs obligor level (contagion).\n\n**Check it with data:** a roll-rate table shows what % of 30, 60 and 90 DPD accounts go on to charge off. If 90+ rolls to loss 80% of the time but 60+ only 30%, 90+ is a stable 'bad'.\n\n**In your project:** `DEFAULT_DPD` lives in the settings cell of `1_data/01_data_foundation.ipynb` and every later notebook reads it from there, never retyped.",
+  "quiz": [
+   {
+    "q": "Why exclude 'indeterminates' from scorecard development?",
+    "o": [
+     "They are fraud",
+     "They blur the good/bad separation",
+     "Regulators require it",
+     "They have no data"
+    ],
+    "a": 1,
+    "why": "Accounts that are neither clearly good nor bad weaken the contrast the model learns from."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "an-windows",
+  "section": "analytics",
+  "topic": "Target definition",
+  "title": "Observation and performance windows",
+  "key": "Look back · Look forward",
+  "summary": "Pick a snapshot date. The observation window is the history before it, used to build features (e.g. last 12 months of payments). The performance window is the period after it in which you check whether the loan defaulted (12 months for a 12-month PD).",
+  "body": "```\n        observation window         snapshot      performance window\n |------- features from here -------|------ did it go bad? -------|\n t-12                               t                            t+12\n```\n\n**Rules of thumb**\n- **Performance window** = PD horizon: 12 months for Basel and Stage 1; application scorecards often use 18 to 24 months so enough bads appear.\n- **Observation window** long enough to describe behaviour (6 to 12 months for behavioural scores).\n- **No leakage:** a feature must be known *at* the snapshot date.\n\n**Choose the window from data:** plot the cumulative bad rate by months on book (vintage curve). Where it flattens is the natural performance window.\n\n**Multiple snapshots:** behavioural PDs stack monthly or quarterly snapshots of the same loans, which raises correlation between rows; use loan-grouped splits when you test.",
+  "quiz": [
+   {
+    "q": "A 12-month PD built on snapshot date t uses default information from…",
+    "o": [
+     "Before t",
+     "t to t+12",
+     "Any time",
+     "Origination only"
+    ],
+    "a": 1,
+    "why": "The performance window runs forward from the snapshot."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-vintage",
+  "section": "analytics",
+  "topic": "Portfolio analysis",
+  "title": "Vintage analysis",
+  "key": "Cohorts by origination date",
+  "summary": "Group loans by when they were booked (the vintage), then track cumulative default rate against months on book. Comparing curves shows whether newer lending is better or worse, when losses peak, and how long until a vintage is 'seasoned'.",
+  "body": "**How to build it on loan-level data**\n1. Vintage = origination quarter or year.\n2. For each loan, find the first default month; compute months on book (MOB) at default.\n3. For each vintage and MOB m: cumulative defaults by m ÷ loans in the vintage.\n4. Plot one line per vintage, x = MOB, y = cumulative default rate.\n\n**Reading the chart**\n- A curve sitting above older ones at the same MOB = worse underwriting or worse economy.\n- The slope tells you the loss emergence pattern; the flattening point sets a good performance window.\n- Censoring: young vintages stop early. Never compare them beyond their age.\n\n**Mix vs economy:** your notebook separates *who* was booked (borrower mix) from *when* (macro) by predicting each vintage's default rate from its mix and comparing to actual.\n\n**Example:** 2019 vintage hits 1.8% cumulative default at 24 MOB, 2021 vintage only 0.9%: either tighter underwriting or forbearance during COVID hid defaults. Check both.",
+  "quiz": [
+   {
+    "q": "On a vintage chart, the x-axis is…",
+    "o": [
+     "Calendar month",
+     "Months on book",
+     "Credit score",
+     "Loan amount"
+    ],
+    "a": 1,
+    "why": "Vintages are compared at the same age (months on book)."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb"
+ },
+ {
+  "id": "an-rollrate",
+  "section": "analytics",
+  "topic": "Portfolio analysis",
+  "title": "Roll rate analysis",
+  "key": "Current → 30 → 60 → 90+",
+  "summary": "Roll rates measure how accounts move between delinquency buckets from one month to the next. A transition matrix shows, for every starting bucket, what share cures, stays or rolls forward. It's the basis for collections strategy, loss forecasting and defining 'bad'.",
+  "body": "**Build it**\n1. One delinquency state per loan per month: Current, 1-29, 30-59, 60-89, 90+, Default/Charge-off, Prepaid.\n2. Pair each month with the next: (state_t, state_t+1).\n3. Count transitions; divide each row by its total → transition matrix.\n\n| From \\ To | Current | 30 | 60 | 90+ |\n|---|---|---|---|---|\n| Current | 98% | 2% | – | – |\n| 30 | 55% | 25% | 20% | – |\n| 60 | 20% | 10% | 25% | 45% |\n\n**Read it:** 45% of 60-day accounts roll to 90+ next month, so the 60 bucket is where collections effort pays most.\n\n**Uses**\n- Loss forecasting: multiply the current book by the matrix month after month (a Markov chain).\n- Default definition: shows which bucket is a point of no return.\n- Lifetime PD: your `3_model_development/03_pd_lifetime.ipynb` chains the monthly matrix forward.",
+  "quiz": [
+   {
+    "q": "A roll rate from 60 to 90+ of 45% means…",
+    "o": [
+     "45% of all loans are 90+",
+     "45% of 60-day accounts are 90+ next month",
+     "45% cure",
+     "Loss rate is 45%"
+    ],
+    "a": 1,
+    "why": "Rates are conditional on the starting bucket."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/02_roll_rates.ipynb"
+ },
+ {
+  "id": "an-flowrate",
+  "section": "analytics",
+  "topic": "Portfolio analysis",
+  "title": "Flow rates and net flow",
+  "key": "Balance-weighted roll rates",
+  "summary": "Flow rates are roll rates measured on balances and on the bucket-to-next-bucket path only: this month's 60-day balance ÷ last month's 30-day balance. Multiplying flows gives 'net flow to loss', a quick forecast of how much of today's current book ends up written off.",
+  "body": "**Example:** flows Current→30: 2.0%, 30→60: 35%, 60→90: 55%, 90→120: 80%, 120→write-off: 90%.\nNet flow to loss = 0.02 × 0.35 × 0.55 × 0.80 × 0.90 ≈ 0.28% of current balances per cohort-month.\n\n**Roll rate vs flow rate**\n- Roll rate: account-level, full matrix, includes cures.\n- Flow rate: aggregate balances, forward path only, ignores cures explicitly.\n\n**Used by** collections and finance teams for short-term loss forecasts and by card businesses for monthly reporting.",
+  "quiz": [
+   {
+    "q": "Net flow to loss is…",
+    "o": [
+     "The sum of flow rates",
+     "The product of successive flow rates",
+     "The 90+ balance",
+     "The cure rate"
+    ],
+    "a": 1,
+    "why": "Chaining forward flows multiplies them."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-cure",
+  "section": "analytics",
+  "topic": "Portfolio analysis",
+  "title": "Cure rate",
+  "key": "Default isn't the end",
+  "summary": "A cure is a defaulted loan that returns to performing without a loss. Cure rates matter twice: they lower LGD (cured loans lose little), and they define how long probation lasts before a loan can leave default.",
+  "body": "**Measure it:** of loans entering default in month t, what share is back to current (and stays current through probation) within, say, 12 or 24 months.\n\n**Why it varies:** mortgages cure often (borrowers fight to keep the house); unsecured cards rarely do.\n\n**LGD link:** LGD = P(cure) × LGD_cure + (1 − P(cure)) × LGD_liquidation. With 60% cures at ~2% loss and 40% liquidations at 30% loss, LGD ≈ 13%.\n\n**Your LGD notebook** starts with exactly this split: 'what happens after a default' and the cure share.",
+  "quiz": [
+   {
+    "q": "If 60% of defaults cure at 2% loss and the rest lose 30%, LGD is about…",
+    "o": [
+     "16%",
+     "13%",
+     "30%",
+     "2%"
+    ],
+    "a": 1,
+    "why": "0.6 × 2% + 0.4 × 30% = 1.2% + 12% = 13.2%."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/05_lgd.ipynb"
+ },
+ {
+  "id": "an-seasoning",
+  "section": "analytics",
+  "topic": "Portfolio analysis",
+  "title": "Seasoning",
+  "key": "Defaults by age",
+  "summary": "Loans default at different rates depending on their age: new loans rarely default (borrowers just passed underwriting), risk peaks after one to three years, then falls as balances amortise. Seasoning analysis measures this curve so models don't confuse age with risk.",
+  "body": "**Shape:** marginal default rate by months on book rises, peaks (often 18 to 36 MOB for mortgages, earlier for cards), then declines.\n\n**Why it matters**\n- Lifetime PD must follow the seasoning shape, not a flat annual PD.\n- A growing book looks artificially healthy (lots of young loans): portfolio default rates understate true risk.\n- Behavioural models often include MOB as a feature or segment on it.\n\n**Build:** marginal default hazard by MOB = defaults at MOB m ÷ loans still alive at m.",
+  "quiz": [
+   {
+    "q": "Why does a fast-growing book look healthier than it is?",
+    "o": [
+     "Better underwriting",
+     "Most loans are too young to have defaulted",
+     "Higher interest rates",
+     "More collateral"
+    ],
+    "a": 1,
+    "why": "Young loans haven't reached peak default age yet."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-segmentation",
+  "section": "analytics",
+  "topic": "Variables",
+  "title": "Segmentation",
+  "key": "One model or several?",
+  "summary": "Segmentation splits the population (e.g. new vs existing customers, thin vs thick bureau files, product types) and builds separate models when the drivers of risk truly differ. It's only worth it if the segmented models beat one model with interaction terms.",
+  "body": "**Candidates:** product, channel, months on book, bureau thickness, secured vs unsecured, geography.\n\n**Test it**\n1. Build one global model. 2. Build per-segment models. 3. Compare Gini and calibration on holdout data for each segment.\nKeep segments if lift is material *and* each segment has enough bads (a few hundred at least).\n\n**Signs you need it:** variables flip direction between groups; one group has whole variables missing (no bureau data for new-to-credit).\n\n**Cost:** more models to validate and monitor. Regulators expect you to justify segments with data.",
+  "quiz": [
+   {
+    "q": "Segmented models are justified when…",
+    "o": [
+     "They are easier",
+     "They clearly beat a global model on holdout",
+     "Every product has one",
+     "Data is small"
+    ],
+    "a": 1,
+    "why": "Lift must be shown out-of-sample and each segment needs enough bads."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-woe-iv",
+  "section": "analytics",
+  "topic": "Variables",
+  "title": "WoE and Information Value",
+  "key": "WoE = ln(%good / %bad)",
+  "summary": "Weight of Evidence turns each bin of a variable into a number showing how good or bad that bin is: ln(share of goods ÷ share of bads). Information Value sums (%good − %bad) × WoE across bins and ranks how predictive the variable is.",
+  "body": "**Example: credit score bands**\n\n| Band | Goods | Bads | %G | %B | WoE | (%G−%B)×WoE |\n|---|---|---|---|---|---|---|\n| <620 | 800 | 200 | 10% | 40% | −1.39 | 0.42 |\n| 620-700 | 3,200 | 200 | 40% | 40% | 0.00 | 0.00 |\n| >700 | 4,000 | 100 | 50% | 20% | 0.92 | 0.27 |\n| **IV** | | | | | | **0.69** |\n\n**Sign convention:** with ln(%good/%bad), positive WoE = safer. Some texts flip it, so always check.\n\n**IV rules of thumb:** <0.02 useless, 0.02-0.1 weak, 0.1-0.3 medium, 0.3-0.5 strong, >0.5 suspicious (check for leakage).\n\n**Why WoE in logistic regression:** it linearises the relationship with log-odds and handles missing values as their own bin.",
+  "quiz": [
+   {
+    "q": "An IV of 0.8 most likely means…",
+    "o": [
+     "Great variable, use it",
+     "Check for leakage",
+     "Useless",
+     "Needs more bins"
+    ],
+    "a": 1,
+    "why": "Very high IV is often a sign the variable contains outcome information."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+ },
+ {
+  "id": "an-binning",
+  "section": "analytics",
+  "topic": "Variables",
+  "title": "Fine and coarse classing (binning)",
+  "key": "Bins that make sense",
+  "summary": "Fine classing splits a variable into many small bins (e.g. 20 quantiles). Coarse classing merges them into a few bins with enough observations, distinct bad rates and a logical (usually monotonic) trend. Good bins are stable, explainable and predictive.",
+  "body": "**Steps**\n1. Fine classing: 10 to 20 equal-population bins; separate bin for missing and special codes.\n2. Inspect bad rate per bin.\n3. Merge neighbours with similar bad rates; enforce monotonicity where business logic expects it (higher DTI → more risk).\n4. Each final bin: ≥5% of population and enough bads.\n\n**Tools:** `optbinning` (Python) solves this as an optimisation with monotonic constraints.\n\n**Beware:** bins drawn to fit noise in the development sample will flip in the next quarter. Check bad-rate order holds on the out-of-time sample.",
+  "quiz": [
+   {
+    "q": "Why put missing values in their own bin?",
+    "o": [
+     "To drop them",
+     "Missingness itself can be predictive",
+     "Regulators require 10 bins",
+     "To keep monotonicity"
+    ],
+    "a": 1,
+    "why": "Missing or special codes often carry risk information."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-psi",
+  "section": "analytics",
+  "topic": "Variables",
+  "title": "PSI and CSI: stability",
+  "key": "Has the population shifted?",
+  "summary": "Population Stability Index compares the distribution of scores (or a variable, then it's called CSI) between development and today: Σ (%actual − %expected) × ln(%actual / %expected). Below 0.1 stable, 0.1 to 0.25 watch, above 0.25 investigate.",
+  "body": "**Example by score band**\n\n| Band | Dev % | Now % | (A−E)×ln(A/E) |\n|---|---|---|---|\n| Low | 20% | 30% | 0.041 |\n| Mid | 50% | 45% | 0.005 |\n| High | 30% | 25% | 0.009 |\n| **PSI** | | | **0.055** |\n\n**PSI says the inputs moved, not that the model got worse.** Pair it with calibration (actual vs predicted) and Gini over time.\n\n**Drill-down:** when score PSI rises, compute CSI for each input to see which characteristic drove it. Your monitoring notebook does exactly this ('which inputs moved?').",
+  "quiz": [
+   {
+    "q": "A PSI of 0.3 tells you…",
+    "o": [
+     "The model is wrong",
+     "The population has shifted materially",
+     "Gini fell",
+     "Defaults rose"
+    ],
+    "a": 1,
+    "why": "PSI measures distribution shift; performance needs separate checks."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/6_monitoring/01_monitoring.ipynb"
+ },
+ {
+  "id": "an-reject-inference",
+  "section": "analytics",
+  "topic": "Population",
+  "title": "Reject inference",
+  "key": "The applicants you never saw",
+  "summary": "Application scorecards are built only on approved loans, but they score everyone who applies. Rejected applicants have no outcome, so the sample is biased. Reject inference estimates how rejects would have performed (parcelling, augmentation, fuzzy) to correct this.",
+  "body": "**Methods**\n- **Augmentation (reweighting):** weight accepts by inverse probability of approval.\n- **Parcelling:** score rejects with the accepts model, assign them good/bad randomly in proportion to the band's bad rate, often with a penalty factor.\n- **Fuzzy augmentation:** add each reject twice, as good and bad, weighted by predicted probabilities.\n- **Best evidence:** use bureau data on rejects' performance elsewhere, or a small 'approve some below cut-off' test.\n\n**Honest view:** no method is magic. Its main value is when the old policy rejected large, systematically different groups.",
+  "quiz": [
+   {
+    "q": "Reject inference corrects for…",
+    "o": [
+     "Overfitting",
+     "Selection bias from only seeing approved loans",
+     "Missing values",
+     "Macro drift"
+    ],
+    "a": 1,
+    "why": "Outcomes exist only for accepts, which aren't representative of all applicants."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-sampling",
+  "section": "analytics",
+  "topic": "Population",
+  "title": "Development, holdout and out-of-time samples",
+  "key": "Train · Test · OOT",
+  "summary": "Split data three ways: development (fit), in-time holdout (same period, unseen rows) and out-of-time (a later period). The OOT sample is the honest test, because real models always score the future. Split by loan or customer, not by row, when loans repeat.",
+  "body": "**Typical design**\n- Development: 70% of loans from period A\n- In-time holdout: 30% of loans from period A\n- Out-of-time: all loans from period B (later)\n\n**Leakage traps**\n- Same loan in train and test via multiple snapshots → inflated Gini.\n- Using information after the snapshot date (e.g. final loan status) as a feature.\n- Fitting bins or WoE on the full data before splitting.\n\n**Low-default portfolios:** use cross-validation and bootstrapped confidence intervals, and be careful with OOT when there are few bads.",
+  "quiz": [
+   {
+    "q": "Why split by loan_id rather than by row for behavioural PD data?",
+    "o": [
+     "Faster",
+     "The same loan appears in many snapshots and would leak",
+     "Regulation",
+     "To balance classes"
+    ],
+    "a": 1,
+    "why": "Rows from one loan are correlated; splitting by row leaks information."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-exclusions",
+  "section": "analytics",
+  "topic": "Population",
+  "title": "Exclusions and indeterminates",
+  "key": "Who doesn't belong",
+  "summary": "Before modelling, remove accounts the model will never be used on or whose outcome is meaningless: fraud, deceased, staff loans, VIP overrides, closed or sold accounts, and those with too little history. Document every exclusion with counts.",
+  "body": "**Common exclusions**\n- Fraud (a separate model), deceased, bankrupt at application\n- Policy overrides and staff loans\n- Accounts sold, transferred or written off for non-credit reasons\n- Inactive or zero-balance accounts (for behavioural models)\n\n**Indeterminates:** accounts neither clearly good nor bad (e.g. max 30-59 DPD). Exclude from development, but include when you measure the final population's bad rate.\n\n**Exclusion waterfall:** a table from 'all accounts' down to 'modelling population' with counts at each step. Validators always ask for it. Your V5 repo has a `34_feature_waterfall` notebook in this spirit.",
+  "quiz": [
+   {
+    "q": "An exclusion waterfall shows…",
+    "o": [
+     "Variable importance",
+     "Counts removed at each exclusion step",
+     "Score distribution",
+     "Roll rates"
+    ],
+    "a": 1,
+    "why": "It traces the population from all accounts to the modelling sample."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "an-eda",
+  "section": "analytics",
+  "topic": "Data",
+  "title": "Data quality and EDA for credit data",
+  "key": "Trust the data first",
+  "summary": "Before any model: check completeness, special codes (like 9999 for unknown score), duplicates, impossible values, and whether the data agrees with known totals. Then profile each field by vintage and by default status.",
+  "body": "**Checklist**\n1. Row counts reconcile to source (loan tape vs finance totals).\n2. Unique keys: one row per loan (origination), one per loan-month (performance).\n3. Special codes turned into NULLs: Freddie Mac uses 9999 for credit score, 999 for LTV/DTI.\n4. Ranges: LTV 0-200, rates 0-30%, dates in order.\n5. Missingness by vintage: fields often appear or disappear when systems change.\n6. Distributions by vintage: median score, LTV, DTI per year.\n\n**Your `1_data/02_eda.ipynb`** maps every 'not available' code to NULL before profiling: a good habit for any dataset.",
+  "quiz": [
+   {
+    "q": "In Freddie Mac data, a credit score of 9999 means…",
+    "o": [
+     "Excellent credit",
+     "Not available",
+     "Fraud",
+     "Default"
+    ],
+    "a": 1,
+    "why": "It's a missing-value code."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/02_eda.ipynb"
+ }
+]

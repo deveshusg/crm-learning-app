@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRM Learn</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="top">
+  <button id="menuBtn" class="icon" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <h1 id="viewTitle">Up next</h1>
+  <button id="searchBtn" class="icon" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+</header>
+<nav id="chips" class="chips" hidden></nav>
+<main id="view"><div class="loading">Loading cards…</div></main>
+
+<div id="scrim" hidden></div>
+<aside id="drawer" aria-hidden="true">
+  <div class="drawer-head"><b>CRM Learn</b><span id="syncInfo"></span></div>
+  <div id="navList"></div>
+  <button class="navitem" id="settingsBtn"><span class="dot" style="--c:#888"></span>Settings &amp; backup</button>
+</aside>
+
+<section id="sheet" class="sheet" hidden>
+  <div class="sheet-head"><button class="icon" id="sheetClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="sheetTitle"></span></div>
+  <div id="sheetBody" class="sheet-body"></div>
+</section>
+
+<section id="search" class="sheet" hidden>
+  <div class="sheet-head search-head">
+    <button class="icon" id="searchClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <input id="q" type="search" placeholder="Search cards, news, deep dives" autocomplete="off">
+  </div>
+  <div id="results" class="sheet-body"></div>
+</section>
+
+<div id="toast" hidden></div>
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

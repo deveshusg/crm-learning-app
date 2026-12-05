@@ -1,0 +1,742 @@
+[
+ {
+  "id": "ifrs9-why",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "Why IFRS 9 replaced IAS 39",
+  "key": "Expected, not incurred",
+  "summary": "IAS 39 only let banks book a loss once there was evidence a loan had gone bad, which in 2008 was 'too little, too late'. IFRS 9 (effective 2018) makes banks provide for losses they expect from day one, using forward-looking information. The provision is the ECL allowance.",
+  "body": "**Incurred loss (IAS 39):** a provision only after a *loss event* (missed payments, bankruptcy). Losses built up silently in good times and hit all at once in a downturn.\n\n**Expected loss (IFRS 9):** every loan carries an allowance from the day it is booked. The size depends on how risky the loan is *now* versus at origination, and on the economic outlook.\n\n**What it changed in practice**\n- Credit risk teams now own models that drive the P&L, not just capital.\n- Provisions move with macro forecasts, so scenario design matters.\n- Day-one provisions on new lending: growth looks more expensive.\n\n**Ind AS 109** is India's converged version. NBFCs already apply it; commercial banks do not yet, which is why RBI built its own ECL directions (see the RBI cards).",
+  "quiz": [
+   {
+    "q": "What did IFRS 9 fix in IAS 39?",
+    "o": [
+     "Capital was too low",
+     "Losses were recognised too late",
+     "PDs were through-the-cycle",
+     "Collateral was ignored"
+    ],
+    "a": 1,
+    "why": "IAS 39 waited for a loss event; IFRS 9 recognises expected losses from day one."
+   }
+  ],
+  "sources": [
+   {
+    "t": "IFRS 9 Financial Instruments, IFRS Foundation",
+    "u": "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-9-financial-instruments/"
+   }
+  ],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "ifrs9-stages",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "The three stages",
+  "key": "Stage 1 · 2 · 3",
+  "summary": "Every loan sits in one of three stages. Stage 1: performing, provide 12-month ECL. Stage 2: credit risk has increased significantly since origination, provide lifetime ECL. Stage 3: credit-impaired (defaulted), lifetime ECL and interest on the net amount.",
+  "body": "| Stage | Meaning | Allowance | Interest revenue on |\n|---|---|---|---|\n| 1 | Performing, no significant increase | 12-month ECL | Gross carrying amount |\n| 2 | Significant increase in credit risk (SICR) | Lifetime ECL | Gross carrying amount |\n| 3 | Credit-impaired | Lifetime ECL | Net (gross minus allowance) |\n\n**The cliff effect:** moving from Stage 1 to 2 switches the horizon from 12 months to the whole remaining life. On a 20-year mortgage that can multiply the allowance many times, so the SICR rule is the single most sensitive design choice in an IFRS 9 model.\n\n**Movement both ways:** loans can cure back to Stage 1 when the increase reverses, usually after a probation period set in policy.\n\nIn your CRM Portfolio this is notebook `4_ifrs9_ecl/01_staging.ipynb`.",
+  "quiz": [
+   {
+    "q": "A loan in Stage 2 carries…",
+    "o": [
+     "12-month ECL",
+     "Lifetime ECL, interest on gross",
+     "Lifetime ECL, interest on net",
+     "No allowance"
+    ],
+    "a": 1,
+    "why": "Stage 2 = lifetime ECL but interest still on the gross carrying amount; net-basis interest is Stage 3."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/4_ifrs9_ecl/01_staging.ipynb"
+ },
+ {
+  "id": "ifrs9-sicr",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "SICR: significant increase in credit risk",
+  "key": "Compare to origination",
+  "summary": "SICR decides Stage 2. It compares the lifetime PD now with the lifetime PD expected at origination for the same remaining term. Banks combine a quantitative trigger (e.g. PD ratio above a threshold), qualitative flags (watchlist, forbearance) and the 30 days-past-due backstop.",
+  "body": "**Relative, not absolute:** a 5% PD loan that was 5% at origination is Stage 1; a 2% PD loan that started at 0.3% may be Stage 2.\n\n**Typical SICR toolkit**\n1. **Quantitative:** current lifetime PD ÷ origination lifetime PD > a multiplier (2× to 3× is common), often with an absolute floor so tiny PDs don't trip it.\n2. **Qualitative:** forbearance, watchlist, sector downgrade.\n3. **Backstop:** the standard's *rebuttable presumption* that 30+ days past due is a significant increase.\n\n**Low credit risk exemption:** instruments with low credit risk (think investment grade) can be assumed not to have SICR.\n\n**How the multiplier is chosen:** trade-off between catching defaults early (lead time) and staging too many good loans. Your staging notebook draws exactly that trade-off curve.",
+  "quiz": [
+   {
+    "q": "Which is the IFRS 9 SICR backstop?",
+    "o": [
+     "90 DPD",
+     "60 DPD",
+     "30 DPD",
+     "Any missed payment"
+    ],
+    "a": 2,
+    "why": "30 days past due is the rebuttable presumption of SICR; 90 DPD is the default/credit-impaired presumption."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/4_ifrs9_ecl/01_staging.ipynb"
+ },
+ {
+  "id": "ifrs9-ecl",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "How ECL is calculated",
+  "key": "ECL = Σ PD × LGD × EAD × DF",
+  "summary": "ECL is a probability-weighted average across economic scenarios. For each scenario, sum over future periods: marginal PD × LGD × EAD, discounted at the effective interest rate. Weight the scenario results (e.g. 40/40/20) to get the allowance.",
+  "body": "**For one loan and one scenario s:**\n\nECL_s = Σ over t of PD_marginal(t) × LGD(t) × EAD(t) × 1/(1+EIR)^t\n\n- **Marginal PD(t):** chance of defaulting *in* period t, given survival to t-1 (from the lifetime PD curve).\n- **Horizon:** 12 months for Stage 1, remaining life for Stage 2 and 3.\n- **Discounting:** at the original effective interest rate.\n\n**Then weight scenarios:** ECL = Σ w_s × ECL_s. Because losses are non-linear (the downside hurts more than the upside helps), the weighted ECL is above the ECL of the base case alone.\n\n**Worked example:** EAD 100,000, LGD 25%, marginal PDs for years 1 to 3: 1.0%, 1.5%, 1.2%, EIR 8%. Year terms: 250, 375 × 0.857 = 321, 300 × 0.794 = 238. Lifetime ECL ≈ 250/1.08 + 321 + 238 ≈ 791. Stage 1 would take only the year-1 term.\n\nYour `4_ifrs9_ecl/02_ecl.ipynb` works one loan by hand exactly like this.",
+  "quiz": [
+   {
+    "q": "Why is probability-weighted ECL usually above base-case ECL?",
+    "o": [
+     "Regulators add a buffer",
+     "Losses respond non-linearly to the economy",
+     "Discounting is ignored",
+     "Stage 3 is excluded"
+    ],
+    "a": 1,
+    "why": "Downside scenarios raise losses more than upside scenarios lower them, so the weighted average sits above the base case."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/4_ifrs9_ecl/02_ecl.ipynb"
+ },
+ {
+  "id": "ifrs9-fli",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "Forward-looking information and scenarios",
+  "key": "Base · Upside · Downside",
+  "summary": "IFRS 9 requires 'reasonable and supportable' forecasts. Banks link PDs (and often LGDs) to macro drivers such as unemployment, house prices and rates, then run several scenarios with weights. Beyond the forecast horizon, drivers revert to long-run averages.",
+  "body": "**The usual chain**\n1. Fit a *satellite model*: default rate (or PD shift) explained by macro variables.\n2. Take 3 to 5 macro scenarios (often from economics team or a vendor), each with a weight.\n3. Convert each scenario into PD multipliers by period.\n4. Revert to long-run mean after 2 to 3 years.\n\n**Overlays (post-model adjustments):** when models miss something (COVID forbearance, a new risk), banks add a governed adjustment on top. Auditors and the PRA/RBI watch these closely.\n\n**Pitfalls:** spurious regressions on short histories, using too many macro variables, and scenario weights tuned to hit a target number.\n\nYour `3_model_development/04_scenarios.ipynb` builds three scenarios with reversion.",
+  "quiz": [
+   {
+    "q": "What happens to macro drivers beyond the reasonable forecast period?",
+    "o": [
+     "They are held at the last forecast",
+     "They revert to long-run averages",
+     "They are dropped",
+     "They switch to the downside case"
+    ],
+    "a": 1,
+    "why": "Standard practice is reversion to long-run (through-the-cycle) levels."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/04_scenarios.ipynb"
+ },
+ {
+  "id": "ifrs9-vs-basel",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "IFRS 9 vs Basel parameters",
+  "key": "PIT & lifetime vs TTC & 1-year",
+  "summary": "The same PD, LGD and EAD feed both, but calibrated differently. Basel IRB wants a 1-year, through-the-cycle PD, downturn LGD and regulatory floors. IFRS 9 wants point-in-time, unbiased, lifetime estimates with forward-looking scenarios and no conservatism.",
+  "body": "| | Basel IRB capital | IFRS 9 ECL |\n|---|---|---|\n| Purpose | Unexpected loss (capital) | Expected loss (provision) |\n| PD | 1-year, through-the-cycle, floors | 12m or lifetime, point-in-time |\n| LGD | Downturn, conservative | Best estimate, scenario-dependent |\n| Discounting | Workout recoveries | Original EIR |\n| Conservatism | Required margins | Not allowed (unbiased) |\n\n**Practical upshot:** many banks build one rank-ordering model (a scorecard) and calibrate it twice: TTC for Basel, PIT plus macro for IFRS 9. Removing Basel conservatism is a standard IFRS 9 step.",
+  "quiz": [
+   {
+    "q": "Which belongs to IFRS 9, not Basel IRB?",
+    "o": [
+     "Downturn LGD",
+     "Regulatory PD floor",
+     "Point-in-time lifetime PD",
+     "Through-the-cycle PD"
+    ],
+    "a": 2,
+    "why": "IFRS 9 uses unbiased PIT and lifetime estimates; the others are Basel features."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "ifrs9-poci-eir",
+  "section": "regulations",
+  "topic": "IFRS 9",
+  "title": "EIR, POCI and write-offs",
+  "key": "The accounting edges",
+  "summary": "Three accounting details that trip modellers: discount ECL at the original effective interest rate; purchased or originated credit-impaired (POCI) assets use a credit-adjusted EIR and only track changes in lifetime ECL; write off when there is no reasonable expectation of recovery.",
+  "body": "**EIR:** the rate that discounts contractual cash flows to the initial carrying amount, fees included. Use it for ECL discounting, not today's market rate.\n\n**POCI:** loans bought or originated already impaired (e.g. distressed portfolios). No Stage 1/2: you recognise the *cumulative change* in lifetime ECL since recognition, using a credit-adjusted EIR.\n\n**Write-off:** reduces gross carrying amount directly. Policy must define when (often after collateral realisation or a number of months past due). Recoveries after write-off go through P&L.\n\n**Modification:** when terms change (forbearance), compare modified cash flows; it may be a derecognition (new loan, new origination PD) or a modification gain/loss.",
+  "quiz": [
+   {
+    "q": "POCI assets recognise…",
+    "o": [
+     "12-month ECL",
+     "Cumulative change in lifetime ECL since recognition",
+     "Basel EL",
+     "Nothing until default"
+    ],
+    "a": 1,
+    "why": "POCI assets skip staging; only changes in lifetime ECL since initial recognition are booked."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-why",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "What the Basel framework is",
+  "key": "Three pillars",
+  "summary": "The Basel Committee (BCBS) sets global bank capital standards; each country turns them into law. Pillar 1: minimum capital for credit, market and operational risk. Pillar 2: supervisory review and bank's own ICAAP. Pillar 3: public disclosure.",
+  "body": "**Timeline in one line:** Basel I (1988, simple risk weights) → Basel II (2004, internal models and the three pillars) → Basel III (2010, better capital, liquidity, leverage) → Basel III final reforms of 2017, called *Basel 3.1* in the UK, *CRR3* in the EU, *Basel III Endgame* in the US, and *Basel IV* informally.\n\n**Why credit risk people care:** Pillar 1 credit risk capital is driven by PD, LGD, EAD and maturity. Your models literally set how much equity the bank must hold.\n\n**Pillar 2:** risks not captured in Pillar 1 (concentration, interest rate risk in the banking book). Banks run an ICAAP; the supervisor adds a Pillar 2A add-on.\n\n**Pillar 3:** standard disclosure templates, so analysts can compare RWA density and model parameters across banks.",
+  "quiz": [
+   {
+    "q": "Pillar 2 is mainly about…",
+    "o": [
+     "Disclosure",
+     "Minimum capital formulas",
+     "Supervisory review and ICAAP",
+     "Liquidity ratios"
+    ],
+    "a": 2,
+    "why": "Pillar 1 = minimum capital, Pillar 2 = supervisory review/ICAAP, Pillar 3 = disclosure."
+   }
+  ],
+  "sources": [
+   {
+    "t": "The Basel Framework, BIS",
+    "u": "https://www.bis.org/basel_framework/"
+   }
+  ],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-capital-ratios",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "Capital ratios and buffers",
+  "key": "CET1 4.5% · T1 6% · Total 8%",
+  "summary": "Basel minimums as a share of risk-weighted assets: CET1 4.5%, Tier 1 6%, total capital 8%. On top sit buffers: capital conservation 2.5% (CET1), countercyclical up to 2.5%, and G-SIB/D-SIB surcharges. Breaching buffers restricts dividends and bonuses.",
+  "body": "**Capital tiers**\n- **CET1:** ordinary shares plus retained earnings, minus deductions (goodwill, deferred tax assets, shortfall of provisions vs expected loss for IRB banks).\n- **Additional Tier 1:** perpetual instruments that convert or write down.\n- **Tier 2:** subordinated debt, some provisions.\n\n**So a typical requirement:** 4.5% CET1 + 2.5% conservation buffer = 7% CET1 before any countercyclical, systemic or Pillar 2 add-ons.\n\n**India differs:** RBI requires total capital of 9% plus the 2.5% buffer, and CET1 of 5.5% (see RBI cards).\n\n**Leverage ratio:** Tier 1 ÷ total exposure (not risk-weighted), minimum 3%, as a backstop against model risk.",
+  "quiz": [
+   {
+    "q": "Under Basel, minimum CET1 plus the conservation buffer equals…",
+    "o": [
+     "4.5%",
+     "6%",
+     "7%",
+     "8%"
+    ],
+    "a": 2,
+    "why": "4.5% minimum + 2.5% capital conservation buffer = 7% CET1."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-rwa",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "Risk-weighted assets",
+  "key": "RWA = Exposure × Risk weight",
+  "summary": "Capital is held against risk-weighted assets, not raw balances. Each exposure gets a risk weight: 0% for a strong sovereign, 35 to 70% type weights for mortgages, 100% for unrated corporates, 150% for very risky ones. Capital needed ≈ 8% × RWA.",
+  "body": "**Example:** a ₹10 crore unrated corporate loan at 100% RW → RWA ₹10 cr → capital at 8% ≈ ₹0.8 cr. The same amount lent as a low-LTV home loan at 35% RW → RWA ₹3.5 cr → capital ≈ ₹0.28 cr.\n\n**Where RWA comes from**\n- Credit risk (usually 80%+ of the total)\n- Market risk (trading book; FRTB)\n- Operational risk (standardised measure since the 2017 reforms)\n- CVA risk on derivatives\n\n**RWA density** (RWA ÷ total assets) is the quick way analysts compare how risky, or how aggressively modelled, a balance sheet is.",
+  "quiz": [
+   {
+    "q": "An exposure of 100 at 50% risk weight needs about how much total capital at 8%?",
+    "o": [
+     "8",
+     "4",
+     "50",
+     "0.5"
+    ],
+    "a": 1,
+    "why": "RWA = 50; 8% × 50 = 4."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-sa-irb",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "Standardised vs IRB approach",
+  "key": "SA · F-IRB · A-IRB",
+  "summary": "Under the Standardised Approach, the regulator sets risk weights (often via external ratings). Under IRB, the bank's own models feed a regulatory formula: Foundation IRB uses the bank's PD with supervisory LGD and EAD; Advanced IRB lets the bank estimate PD, LGD and EAD.",
+  "body": "| | SA | F-IRB | A-IRB |\n|---|---|---|---|\n| PD | – (ratings / fixed RW) | Bank | Bank |\n| LGD | – | Supervisory | Bank |\n| EAD / CCF | Regulatory CCFs | Supervisory | Bank |\n| Retail | Fixed weights | – | Retail IRB: bank estimates all |\n\n**Why banks want IRB:** more risk-sensitive, usually lower capital for good books. **Cost:** model approval, data history (typically 5+ years PD, 7 for LGD), validation, use test.\n\n**Basel 3.1 limits IRB:** A-IRB removed for large corporates (revenue above €500m / £440m) and for banks and financial institutions; IRB removed for equity; input floors on PD and LGD; and the output floor caps the benefit overall.",
+  "quiz": [
+   {
+    "q": "Under Foundation IRB the bank estimates…",
+    "o": [
+     "PD, LGD and EAD",
+     "PD only",
+     "LGD only",
+     "Nothing; ratings drive it"
+    ],
+    "a": 1,
+    "why": "F-IRB: bank PD, supervisory LGD and EAD."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-irb-formula",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "The IRB capital formula, intuitively",
+  "key": "K at 99.9% confidence",
+  "summary": "IRB capital covers unexpected loss at 99.9% over one year. The Vasicek formula stresses your PD to a 1-in-1000 bad year using an asset correlation, multiplies by LGD, subtracts expected loss (covered by provisions), and applies a maturity adjustment. RWA = K × 12.5 × EAD.",
+  "body": "**K = LGD × [ N( (G(PD) + √R · G(0.999)) / √(1−R) ) − PD ] × MA**\n\n- **G(PD):** inverse normal of PD. **N:** normal CDF.\n- **R:** asset correlation set by the regulator per asset class (residential mortgages 15%; qualifying revolving 4%; corporates 12% to 24% falling as PD rises).\n- **The bracket** = conditional PD in a 1-in-1000 year minus the unconditional PD (expected loss is netted out).\n- **MA:** maturity adjustment for non-retail.\n- **12.5 = 1/8%**, converting capital into RWA.\n\n**Intuition:** capital is high when LGD is high and correlation is high (everyone defaults together). A 1% PD mortgage might stress to ~10% in the bad year.\n\n**Expected loss** is compared with provisions: a shortfall is deducted from CET1, an excess can count partly in Tier 2.",
+  "quiz": [
+   {
+    "q": "Why is PD subtracted inside the IRB formula?",
+    "o": [
+     "To add conservatism",
+     "Expected loss is covered by provisions, capital covers the unexpected part",
+     "To convert to RWA",
+     "It's a maturity adjustment"
+    ],
+    "a": 1,
+    "why": "Capital covers unexpected loss; EL is handled by provisions and the EL-vs-provisions comparison."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-output-floor",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "The output floor",
+  "key": "72.5% of standardised",
+  "summary": "Basel 3.1's big change for model banks: total RWA from internal models cannot fall below 72.5% of what the standardised approaches would give. It phases in from 50%. It limits how much capital a bank can save through IRB models.",
+  "body": "**How it works:** compute RWA two ways, with your models and fully standardised. Floored RWA = max(model RWA, 72.5% × SA RWA).\n\n**Who it hurts:** banks with very low model risk weights, typically mortgage-heavy books (UK, Nordics, Netherlands). Their mortgage RWs of 10 to 15% sit far below SA weights.\n\n**Implementation:** EU phases from 50% in 2025 to 72.5% by 2030 (with some transitional relief to 2032); the UK phases in from 1 January 2027 to full effect by 2030.\n\n**Practical effect:** model RWA still drives day-to-day pricing, but capital planning must run SA in parallel for the whole book.",
+  "quiz": [
+   {
+    "q": "If model RWA is 600 and standardised RWA is 1,000, floored RWA at 72.5% is…",
+    "o": [
+     "600",
+     "725",
+     "1,000",
+     "862"
+    ],
+    "a": 1,
+    "why": "max(600, 0.725 × 1,000) = 725."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-names",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "Basel 3.1, CRR3, Endgame, Basel IV",
+  "key": "One reform, four names",
+  "summary": "The BCBS finished Basel III in December 2017. Each jurisdiction named its version differently: Basel 3.1 (UK, PRA), CRR3/CRD6 (EU), Basel III Endgame (US), and RBI's 2026 directions in India. 'Basel IV' is the industry's nickname for the same package.",
+  "body": "**What's in the package**\n- Revised standardised approach for credit risk (more granular risk weights, LTV-based mortgages)\n- Limits on IRB (removals and input floors)\n- New standardised operational risk\n- FRTB for market risk\n- CVA risk framework\n- Output floor at 72.5%\n\n**Status (Dec 2026):** EU applied CRR3 from 1 January 2025 with FRTB postponed; UK applies from 1 January 2027; US re-proposed in March 2026 and the final rule was sent for White House review in November 2026; RBI's credit-risk SA applies from 1 April 2027.\n\nCheck the Regulatory updates section for what changed since.",
+  "quiz": [
+   {
+    "q": "'Basel III Endgame' is the name used in…",
+    "o": [
+     "UK",
+     "EU",
+     "US",
+     "India"
+    ],
+    "a": 2,
+    "why": "UK = Basel 3.1, EU = CRR3, US = Basel III Endgame."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "basel-liquidity",
+  "section": "regulations",
+  "topic": "Basel",
+  "title": "Liquidity: LCR and NSFR",
+  "key": "LCR ≥ 100% · NSFR ≥ 100%",
+  "summary": "Basel III added two liquidity rules. LCR: high-quality liquid assets must cover 30 days of stressed net outflows. NSFR: available stable funding must cover required stable funding over one year. Credit teams meet them through undrawn commitments and loan maturity.",
+  "body": "**LCR = HQLA ÷ net cash outflows over 30 stressed days ≥ 100%.** Undrawn credit lines count as outflows at prescribed drawdown rates, so committed facilities cost liquidity, not just capital.\n\n**NSFR = available stable funding ÷ required stable funding ≥ 100%.** Long-term loans need stable funding (deposits, long-term debt).\n\n**Why it matters for credit:** your EAD/CCF work on undrawn limits overlaps with LCR outflow assumptions, and loan pricing includes a liquidity charge.",
+  "quiz": [
+   {
+    "q": "LCR measures cover over…",
+    "o": [
+     "1 year",
+     "30 days of stress",
+     "1 day",
+     "90 days"
+    ],
+    "a": 1,
+    "why": "LCR is the 30-day stressed horizon; NSFR is the one-year structural measure."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "rbi-irac",
+  "section": "regulations",
+  "topic": "RBI",
+  "title": "IRACP: how Indian banks classify loans today",
+  "key": "NPA at 90 days overdue",
+  "summary": "Until the ECL rules start, Indian banks follow IRACP norms: a loan becomes a Non-Performing Asset when interest or principal is overdue for more than 90 days. NPAs move through substandard, doubtful and loss categories with rising provisions.",
+  "body": "**Asset classes**\n- **Standard:** performing; small general provision (e.g. 0.4% for most, higher for some sectors).\n- **Substandard:** NPA up to 12 months.\n- **Doubtful:** NPA beyond 12 months; D1, D2, D3 by age with rising provisions on the unsecured and secured parts.\n- **Loss:** identified as uncollectible; fully provided.\n\n**Income recognition:** interest on NPAs is not booked as income until received.\n\n**Agricultural loans** use crop seasons instead of 90 days (two crop seasons for short-duration crops, one for long-duration).\n\n**Upgrade rule:** an NPA account goes back to standard only when *all* arrears are cleared.\n\nThe ECL directions keep NPA classification but replace these provisioning percentages with ECL plus prudential floors.",
+  "quiz": [
+   {
+    "q": "Under IRACP an NPA is upgraded to standard when…",
+    "o": [
+     "One EMI is paid",
+     "All arrears are cleared",
+     "6 months pass",
+     "Collateral is revalued"
+    ],
+    "a": 1,
+    "why": "Upgrade requires the entire overdue amount, interest and principal, to be repaid."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "rbi-sma",
+  "section": "regulations",
+  "topic": "RBI",
+  "title": "SMA: special mention accounts",
+  "key": "SMA-0 · SMA-1 · SMA-2",
+  "summary": "RBI's early-warning buckets before NPA. SMA-0: overdue up to 30 days. SMA-1: 31 to 60 days. SMA-2: 61 to 90 days. Lenders report large borrowers to CRILC and must classify on a daily basis, including at day-end processes.",
+  "body": "**Buckets (term loans, by days overdue)**\n- SMA-0: 1 to 30\n- SMA-1: 31 to 60\n- SMA-2: 61 to 90\n- NPA: above 90\n\nFor cash credit and overdrafts, SMA-1/2 follow the 'out of order' days.\n\n**Why it matters for modelling:** SMA buckets are natural states for roll-rate analysis in Indian data, and SMA-1/2 map cleanly to IFRS 9 style Stage 2 triggers (the RBI ECL directions use DPD-based staging backstops).\n\n**Resolution framework:** for large exposures, lenders must review accounts in default under the prudential framework for resolution of stressed assets, typically through an inter-creditor agreement.",
+  "quiz": [
+   {
+    "q": "A term loan 45 days overdue is…",
+    "o": [
+     "SMA-0",
+     "SMA-1",
+     "SMA-2",
+     "NPA"
+    ],
+    "a": 1,
+    "why": "31 to 60 days overdue is SMA-1."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "rbi-ecl-2026",
+  "section": "regulations",
+  "topic": "RBI",
+  "title": "RBI ECL directions, 2026",
+  "key": "Live from 1 April 2027",
+  "summary": "RBI issued final directions on 27 April 2026 moving commercial banks from incurred-loss provisioning to ECL, effective 1 April 2027. Assets are staged 1, 2, 3, ECL is probability-weighted across scenarios, NPA rules stay, and prudential floors set minimum provisions.",
+  "body": "**Scope:** commercial banks, excluding Small Finance Banks, Payments Banks and Local Area Banks.\n\n**Key building blocks**\n- Three-stage classification; NPA norms retained for Stage 3 and income recognition.\n- Probability-weighted ECL using PD, LGD and EAD across multiple macro scenarios.\n- **Prudential floors:** stage-wise minimum provision rates so model output cannot fall below regulatory minimums.\n- Board-approved governance, model risk management, data and segmentation requirements.\n- EIR-based income recognition.\n\n**Draft vs final:** the October 2025 draft became final with changes, including on prudential floors, POCI assets and EIR.\n\n**For you:** this is IFRS 9 thinking applied with an Indian regulator's floors. Your IFRS 9 skills transfer directly; learn where the floors bind.",
+  "quiz": [
+   {
+    "q": "What stays from the old IRACP norms under RBI ECL?",
+    "o": [
+     "Provision percentages",
+     "NPA classification",
+     "Incurred-loss model",
+     "Nothing"
+    ],
+    "a": 1,
+    "why": "NPA classification norms are retained; provisioning moves to ECL with floors."
+   }
+  ],
+  "sources": [
+   {
+    "t": "RBI Directions on Asset Classification, Provisioning and Income Recognition, 2026",
+    "u": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13400"
+   },
+   {
+    "t": "KPMG India: ECL final directions",
+    "u": "https://kpmg.com/in/en/insights/2026/05/expected-credit-loss.html"
+   }
+  ],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "rbi-sa-2026",
+  "section": "regulations",
+  "topic": "RBI",
+  "title": "RBI standardised approach for credit risk, 2026",
+  "key": "Basel III final reforms, India",
+  "summary": "Also issued 27 April 2026, effective 1 April 2027: RBI's revised standardised approach brings Basel III final-reform risk weights to India. More granular weights, external-rating-based weights for banks, higher charges for riskier segments, and LTV-sensitive treatment of housing loans.",
+  "body": "**What changes**\n- Granular risk weights by exposure class and rating.\n- Bank exposures risk-weighted by external rating plus enhanced due diligence.\n- Higher risk weights where a rating agency's observed default rates are worse.\n- Real-estate exposures more risk-sensitive.\n\n**Impact:** ICRA reads it as capital relief overall and a push towards MSME lending, since some categories get lower weights.\n\n**Still pending in India:** market risk (FRTB) and the new operational risk approach are not yet effective, and India has no IRB approval for banks today, so SA is what drives Indian bank capital.",
+  "quiz": [
+   {
+    "q": "Indian banks currently compute credit risk capital using…",
+    "o": [
+     "A-IRB",
+     "F-IRB",
+     "The Standardised Approach",
+     "Internal economic capital"
+    ],
+    "a": 2,
+    "why": "No Indian bank has IRB approval; credit RWA is standardised."
+   }
+  ],
+  "sources": [
+   {
+    "t": "RBI press release, 27 Apr 2026",
+    "u": "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62627"
+   }
+  ],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "rbi-crar",
+  "section": "regulations",
+  "topic": "RBI",
+  "title": "Capital adequacy in India",
+  "key": "CRAR 9% + CCB 2.5%",
+  "summary": "RBI is stricter than Basel: minimum total capital 9% of RWA (Basel 8%), CET1 5.5% (Basel 4.5%), Tier 1 7%, plus a 2.5% capital conservation buffer in CET1. So the effective total is 11.5%, and D-SIBs such as SBI carry an extra surcharge.",
+  "body": "| | Basel | RBI |\n|---|---|---|\n| CET1 | 4.5% | 5.5% |\n| Tier 1 | 6% | 7% |\n| Total | 8% | 9% |\n| + CCB | 2.5% | 2.5% |\n\n**Prompt Corrective Action (PCA):** if CRAR, CET1, net NPA or leverage breach thresholds, RBI restricts dividends, branch expansion and lending.\n\n**For NBFCs:** a separate scale-based framework with its own capital requirement (15% CRAR for most middle and upper layer NBFCs).",
+  "quiz": [
+   {
+    "q": "RBI's minimum total capital before buffers is…",
+    "o": [
+     "8%",
+     "9%",
+     "11.5%",
+     "10.5%"
+    ],
+    "a": 1,
+    "why": "9%; adding the 2.5% CCB gives 11.5%."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "rbi-digital-colending",
+  "section": "regulations",
+  "topic": "RBI",
+  "title": "Digital lending and co-lending rules",
+  "key": "Who owns the risk?",
+  "summary": "RBI's digital lending rules require loans to flow directly between the regulated lender's account and the borrower, cap default loss guarantees from fintech partners at 5% of the portfolio, and mandate a Key Fact Statement. Co-lending rules govern how banks and NBFCs share loans.",
+  "body": "**Digital lending essentials**\n- Disbursal and repayment only between borrower and the regulated entity (no pass-through via the app's account).\n- Key Fact Statement with all-in APR before the borrower signs.\n- First-loss default loss guarantee (DLG) capped at 5% of the portfolio; this matters for how much credit risk really sits with the bank.\n- Data collection limited and consented.\n\n**Co-lending:** a bank and an NBFC jointly fund loans, with the originator retaining a minimum share, and both applying their own credit policies.\n\n**Modelling angle:** if you model a fintech-sourced book, the DLG changes the bank's LGD and EAD, and alternative data scorecards fall under model risk governance.",
+  "quiz": [
+   {
+    "q": "RBI caps default loss guarantees in digital lending at…",
+    "o": [
+     "2%",
+     "5%",
+     "10%",
+     "20%"
+    ],
+    "a": 1,
+    "why": "DLG is capped at 5% of the loan portfolio."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "uk-basel31",
+  "section": "regulations",
+  "topic": "UK & EU",
+  "title": "PRA Basel 3.1",
+  "key": "UK start: 1 January 2027",
+  "summary": "The PRA finalised Basel 3.1 in PS1/26 on 20 January 2026. It applies from 1 January 2027, with the market-risk internal model approach delayed to 1 January 2028 and the output floor transitioning to full effect by 2030.",
+  "body": "**What credit teams must change**\n- New SA risk weights (LTV-based mortgages, more granular corporate weights).\n- IRB: removal of A-IRB for large corporates and FIs, input floors, revised CCFs.\n- Output floor computations alongside model RWA.\n- New Pillar 3 and COREP templates.\n\n**PRA specifics:** the PRA's own adjustments on SME and infrastructure lending, and a separate 'Strong and Simple' regime for small domestic deposit takers. Read PS1/26 for the exact treatment.\n\n**LBG context:** UK retail banks spent 2025 and 2026 on Basel 3.1 rebasing exercises and IRB hybrid-model remediation; a lot of UK credit risk contracting comes from this.",
+  "quiz": [
+   {
+    "q": "Which UK Basel 3.1 element was pushed to 2028?",
+    "o": [
+     "Output floor",
+     "Credit risk SA",
+     "FRTB internal model approach",
+     "Leverage ratio"
+    ],
+    "a": 2,
+    "why": "FRTB-IMA starts 1 January 2028; the rest from 1 January 2027."
+   }
+  ],
+  "sources": [
+   {
+    "t": "PRA PS1/26 Basel 3.1 final rules",
+    "u": "https://www.bankofengland.co.uk/prudential-regulation/publication/2026/january/implementation-of-the-basel-3-1-final-rules-policy-statement"
+   }
+  ],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "eu-crr3",
+  "section": "regulations",
+  "topic": "UK & EU",
+  "title": "EU CRR3",
+  "key": "Applied 1 January 2025",
+  "summary": "The EU implemented the Basel final reforms through CRR3 (regulation) and CRD6 (directive). Credit risk, operational risk and the output floor applied from 1 January 2025; the FRTB market-risk part was postponed and then given temporary adjustments in 2026.",
+  "body": "**EU features to know**\n- Output floor phased from 50% (2025) to 72.5% (2030), with transitional relief for low-risk mortgages and unrated corporates until 2032.\n- The EBA has dozens of mandates (RTS, guidelines) under CRR3, many on credit risk.\n- In February 2026 the EBA consulted on simplifying the credit risk framework.\n\n**ECB supervision:** for significant institutions, the ECB's TRIM exercise and IRB model reviews shape how PD/LGD models must be built and calibrated.",
+  "quiz": [
+   {
+    "q": "CRR3 credit risk rules applied in the EU from…",
+    "o": [
+     "1 Jan 2024",
+     "1 Jan 2025",
+     "1 Jan 2026",
+     "1 Jan 2027"
+    ],
+    "a": 1,
+    "why": "1 January 2025, with FRTB delayed."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "eu-dod",
+  "section": "regulations",
+  "topic": "UK & EU",
+  "title": "Definition of default (EBA)",
+  "key": "90 days + materiality",
+  "summary": "The EBA guidelines define default as 90 consecutive days past due on a material amount, or 'unlikely to pay'. Materiality: an absolute threshold (EU: €100 retail, €500 non-retail) and a relative one (1% of exposure). A 3-month probation applies before a return to non-default.",
+  "body": "**Two triggers**\n1. **Days past due:** 90 consecutive days above *both* materiality thresholds.\n2. **Unlikeliness to pay (UTP):** distressed restructuring, bankruptcy, specific provisions, sale at a material credit loss, fraud.\n\n**Contagion:** in retail, default of one facility can mean default on all of the obligor's exposures (obligor vs facility level).\n\n**Cure:** minimum 3 months probation (12 months for distressed restructuring) before leaving default.\n\n**UK:** the PRA set its own thresholds but follows the same structure.\n\n**Modelling impact:** your target variable *is* this definition. Change it and every PD, LGD and EAD history changes. In November 2026 the EBA reported high supervisory convergence in applying these rules.",
+  "quiz": [
+   {
+    "q": "Under EBA rules, default by DPD needs…",
+    "o": [
+     "Any 90 days past due",
+     "90 consecutive days on a material amount",
+     "60 days",
+     "3 missed payments"
+    ],
+    "a": 1,
+    "why": "Both absolute and relative materiality thresholds must be exceeded for 90 consecutive days."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "uk-ss123",
+  "section": "regulations",
+  "topic": "UK & EU",
+  "title": "PRA SS1/23 model risk management",
+  "key": "Five principles",
+  "summary": "SS1/23 sets the PRA's expectations for model risk management, effective 17 May 2024. Five principles: model identification and risk classification, governance, development/implementation/use, independent validation, and risk mitigants. It covers all models, AI and ML included.",
+  "body": "**The five principles**\n1. **Identify and classify** every model in an inventory, tiered by materiality and complexity.\n2. **Governance:** board accountability, a senior manager (SMF) responsible for MRM.\n3. **Development, implementation, use:** documented purpose, data, methodology, testing.\n4. **Independent validation:** before use and periodically; effective challenge.\n5. **Risk mitigants:** post-model adjustments, restrictions on use, monitoring.\n\n**US equivalent:** SR 11-7 (Fed/OCC, 2011) shares the same spirit.\n\n**Why it's useful in interviews:** it's the vocabulary of every validation job description in UK banks.",
+  "quiz": [
+   {
+    "q": "SS1/23 applies to…",
+    "o": [
+     "Only IRB models",
+     "Only IFRS 9 models",
+     "All models including AI/ML",
+     "Only market risk models"
+    ],
+    "a": 2,
+    "why": "It's a firm-wide model risk framework covering all model types."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "us-b3e",
+  "section": "regulations",
+  "topic": "US",
+  "title": "US Basel III Endgame",
+  "key": "Re-proposed March 2026",
+  "summary": "US agencies re-proposed Basel III Endgame on 19 March 2026, rescinding the 2023 version. Largest banks (Category I and II) would use a single 'expanded risk-based approach'; a separate proposal revises the standardised approach for other banks. The final rule went to the White House for review in November 2026.",
+  "body": "**Key points of the re-proposal**\n- Applies the full package to Category I and II banks; the threshold was moved much higher than in 2023.\n- Replaces the old dual (advanced + standardised) calculation with one set of ratios under the expanded approach.\n- Much less capital increase than the 2023 proposal.\n- Comments closed 18 June 2026.\n\n**CECL, not IFRS 9:** US banks provide for lifetime expected losses from day one on all loans (no stages). Useful contrast in interviews.",
+  "quiz": [
+   {
+    "q": "US accounting provisions use…",
+    "o": [
+     "IFRS 9 three stages",
+     "CECL lifetime ECL from day one",
+     "Incurred loss",
+     "Basel EL"
+    ],
+    "a": 1,
+    "why": "CECL books lifetime expected losses on all loans at origination."
+   }
+  ],
+  "sources": [
+   {
+    "t": "Debevoise: Basel III Endgame re-proposal",
+    "u": "https://www.debevoise.com/insights/publications/2026/03/federal-banking-agencies-basel-iii-endgame-mullig"
+   }
+  ],
+  "level": 1,
+  "tags": [],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ }
+]

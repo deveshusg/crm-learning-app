@@ -1,0 +1,164 @@
+[
+ {
+  "id": "n-2026-11-30-us-b3e-final",
+  "date": "2026-11-30",
+  "region": "US",
+  "topic": "Basel",
+  "title": "US Basel III Endgame final rule nears release",
+  "summary": "US banking agencies have sent the final Basel III Endgame rule to the White House budget office for review, the last step before publication. Reports at the end of November say the Fed's Michelle Bowman aims to finalise it soon. Observers expect it to largely follow the March 2026 re-proposal, possibly with friendlier treatment of mortgages and lending commitments.",
+  "why": "Confirms the US version will be far lighter than 2023's. Useful context when comparing US, UK and EU capital for interviews.",
+  "sources": [
+   {
+    "t": "Mayer Brown, 16 Nov 2026",
+    "u": "https://www.mayerbrown.com/de/news/2026/11/b3e-nears-the-finish-line"
+   },
+   {
+    "t": "American Banker",
+    "u": "https://www.americanbanker.com/news/bank-capital-rules-inch-closer-to-finalization"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-11-26-eba-dod",
+  "date": "2026-11-26",
+  "region": "EU",
+  "topic": "Definition of default",
+  "title": "EBA: default rules are applied consistently across the EU",
+  "summary": "The EBA's follow-up peer review of its definition-of-default guidelines found strong implementation and a high degree of supervisory convergence across the EU/EEA jurisdictions reviewed.",
+  "why": "The 90-DPD-plus-materiality definition is now settled practice. Expect validators to test your target against it, not debate it.",
+  "sources": [
+   {
+    "t": "EBA press release, 26 Nov 2026",
+    "u": "https://eba.europa.eu/publications-and-media/press-releases/eba-follow-review-confirms-high-level-supervisory-convergence-applying-default-rules-across-eueea"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-11-19-eba-rar",
+  "date": "2026-11-19",
+  "region": "EU",
+  "topic": "Credit quality",
+  "title": "EBA autumn risk report: look past stable NPL ratios",
+  "summary": "The EBA's November 2026 Risk Assessment Report says capital is strong but rising RWAs are eating headroom. It flags consumer credit, SME lending and commercial real estate as the areas to watch, and tells supervisors to track arrears and Stage 2 shares rather than NPL ratios alone.",
+  "why": "Stage 2 migration and early arrears are exactly what IFRS 9 monitoring and your roll-rate work measure.",
+  "sources": [
+   {
+    "t": "EBA Risk Assessment Report, Autumn 2026",
+    "u": "https://eba.europa.eu/publications-and-media/publications/risk-assessment-report-autumn-2026"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-10-07-rbi-saccr",
+  "date": "2026-10-07",
+  "region": "India",
+  "topic": "RBI",
+  "title": "RBI finalises SA-CCR amendments",
+  "summary": "RBI issued amendment directions on the Standardised Approach for Counterparty Credit Risk, after a June 2026 draft and consultation until 1 July. It updates how banks compute capital for derivative counterparty exposures.",
+  "why": "Part of RBI's steady Basel III alignment, alongside the 2026 credit-risk SA and ECL directions.",
+  "sources": [
+   {
+    "t": "RBI press release, 7 Oct 2026",
+    "u": "https://www.rbi.org.in/scripts/FS_PressRelease.aspx?fn=2&prid=63750"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-09-28-ifrs9-hedge",
+  "date": "2026-09-28",
+  "region": "Global",
+  "topic": "IFRS 9",
+  "title": "IASB opens the last IFRS 9 post-implementation review",
+  "summary": "The IASB issued a Request for Information on IFRS 9 hedge accounting, the third and final post-implementation review of the standard after classification and measurement and impairment. Separately, comments on its Risk Mitigation Accounting exposure draft were extended to 30 November 2026.",
+  "why": "Impairment (ECL) was already reviewed; no big change to staging or ECL is coming from this round.",
+  "sources": [
+   {
+    "t": "EY summary of the RFI",
+    "u": "https://www.ey.com/content/dam/ey-unified-site/ey-com/en-gl/technical/ifrs-technical-resources/documents/ey-gl-ifrs-devel-252-rfi-pir-ifrs9-10-2026.pdf"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-06-04-eu-frtb",
+  "date": "2026-06-04",
+  "region": "EU",
+  "topic": "Basel",
+  "title": "EU gives banks temporary FRTB relief",
+  "summary": "The European Commission adopted a delegated regulation with time-limited (up to three years) operational relief and multipliers for market-risk capital under FRTB, citing other major jurisdictions delaying beyond 1 January 2027.",
+  "why": "Market risk, not credit, but it shows how the 'level playing field' argument is shaping every Basel 3.1 timetable.",
+  "sources": [
+   {
+    "t": "European Commission, 4 Jun 2026",
+    "u": "https://finance.ec.europa.eu/news/commission-adopts-temporary-adjustments-basel-iii-market-risk-rules-safeguard-eu-banks-2026-06-04_en"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-04-27-rbi-ecl",
+  "date": "2026-04-27",
+  "region": "India",
+  "topic": "RBI",
+  "title": "RBI issues final ECL directions: live 1 April 2027",
+  "summary": "RBI finalised the move from incurred-loss to expected-credit-loss provisioning for commercial banks (excluding SFBs, payments banks and local area banks), effective 1 April 2027. It uses three stages, probability-weighted ECL and prudential floors, and keeps NPA classification norms. ICRA expects a moderate capital impact.",
+  "why": "The biggest change to Indian bank credit risk in a decade, and huge demand for IFRS 9-style modellers in India through 2027.",
+  "sources": [
+   {
+    "t": "RBI Directions, 2026",
+    "u": "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13400"
+   },
+   {
+    "t": "KPMG India",
+    "u": "https://kpmg.com/in/en/insights/2026/05/expected-credit-loss.html"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-04-27-rbi-sa",
+  "date": "2026-04-27",
+  "region": "India",
+  "topic": "RBI",
+  "title": "RBI finalises Basel III standardised approach for credit risk",
+  "summary": "Final directions, effective 1 April 2027, bring more granular and risk-sensitive risk weights, external-rating-based weights for bank exposures and higher weights where rating agencies' default rates are worse. ICRA reads it as net capital relief and a push for MSME lending.",
+  "why": "Indian bank capital is standardised, so these weights directly set capital for every loan type.",
+  "sources": [
+   {
+    "t": "RBI press release",
+    "u": "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62627"
+   },
+   {
+    "t": "ICRA",
+    "u": "https://www.icra.in/Research/ViewResearchReport/rbi-s-final-directions-on-capital-charge-for-credit-risk-indicate-capital-release-for-banks-and-push-for-increased-lending-to-msmes/6909"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-03-19-us-reproposal",
+  "date": "2026-03-19",
+  "region": "US",
+  "topic": "Basel",
+  "title": "US re-proposes Basel III Endgame",
+  "summary": "The Fed, FDIC and OCC rescinded the 2023 proposal and issued new ones: an expanded risk-based approach for the largest banks, a revised standardised approach for others, and G-SIB surcharge changes. Comments closed 18 June 2026.",
+  "why": "Background for the final rule now in review.",
+  "sources": [
+   {
+    "t": "Debevoise",
+    "u": "https://www.debevoise.com/insights/publications/2026/03/federal-banking-agencies-basel-iii-endgame-mullig"
+   }
+  ]
+ },
+ {
+  "id": "n-2026-01-20-pra-ps126",
+  "date": "2026-01-20",
+  "region": "UK",
+  "topic": "Basel",
+  "title": "PRA publishes final Basel 3.1 rules (PS1/26)",
+  "summary": "The PRA finalised Basel 3.1: it applies from 1 January 2027, with the market-risk internal model approach delayed to 1 January 2028. Credit risk changes are targeted corrections and clarifications to the near-final rules.",
+  "why": "UK go-live is 1 January 2027. Expect Basel 3.1 remediation and output-floor work in UK credit risk roles in 2027.",
+  "sources": [
+   {
+    "t": "Bank of England PS1/26",
+    "u": "https://www.bankofengland.co.uk/prudential-regulation/publication/2026/january/implementation-of-the-basel-3-1-final-rules-policy-statement"
+   }
+  ]
+ }
+]

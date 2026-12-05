@@ -1,0 +1,637 @@
+[
+ {
+  "id": "py-path-cwd",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "Path.cwd().parents[1]: finding the project folder",
+  "key": "Where am I running from?",
+  "summary": "Path.cwd() is the folder the notebook is running in. .parents[0] is one level up, .parents[1] two levels up. Your notebooks live in <project>/notebooks/<folder>, so parents[1] is the project root, and every other path is built from it.",
+  "body": "**Your cell:**\n```python\nPROJECT = Path.cwd().parents[1]  # this notebook runs from <project>/notebooks/<folder>\n```\n\nIf the notebook is at `E:/Repos/CRM Portfolio/notebooks/1_data/`:\n- `Path.cwd()` → `E:/Repos/CRM Portfolio/notebooks/1_data`\n- `.parents[0]` → `E:/Repos/CRM Portfolio/notebooks`\n- `.parents[1]` → `E:/Repos/CRM Portfolio` ✔\n\n**Why not hard-code `E:/Repos/...`?** The same notebook then works on any machine or folder name, including WSL and GitHub.\n\n**Gotcha:** `Path.cwd()` depends on *where Jupyter started the kernel*. VS Code usually uses the notebook's folder; if you launch from the repo root it breaks, which is why the next line checks it.",
+  "quiz": [
+   {
+    "q": "A notebook runs in /p/notebooks/2_x. What is Path.cwd().parents[1]?",
+    "o": [
+     "/p/notebooks",
+     "/p",
+     "/",
+     "/p/notebooks/2_x"
+    ],
+    "a": 1,
+    "why": "parents[0] = /p/notebooks, parents[1] = /p."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "pathlib",
+   "os"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "py-assert",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "assert: fail fast with a clear message",
+  "key": "assert condition, 'message'",
+  "summary": "assert stops the notebook immediately if a condition is False and prints your message. Your notebooks use it to confirm the project folder is right before touching any data, so a wrong working directory fails loudly instead of silently writing files elsewhere.",
+  "body": "**Your cell:**\n```python\nassert (PROJECT / \"notebooks\").is_dir(), f\"Run this notebook from its own folder (project not found at {PROJECT})\"\n```\n- `PROJECT / \"notebooks\"` joins paths with `/` (pathlib operator, works on Windows too).\n- `.is_dir()` → True if that folder exists.\n- If False: `AssertionError: Run this notebook from its own folder (...)`.\n\n**Also used for data checks:**\n```python\nassert df[\"loan_id\"].is_unique, \"duplicate loan ids\"\n```\n**Note:** Python can disable asserts with `-O`, so production pipelines use `if not ...: raise ValueError(...)`. Your save cell does exactly that with `RuntimeError`.",
+  "quiz": [
+   {
+    "q": "What does the / do in PROJECT / 'notebooks'?",
+    "o": [
+     "Division",
+     "Joins paths with pathlib",
+     "String concat only on Linux",
+     "Creates a folder"
+    ],
+    "a": 1,
+    "why": "pathlib overloads / to join path parts portably."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "pathlib"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "py-pathlib",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "pathlib essentials",
+  "key": "Path objects, not strings",
+  "summary": "pathlib.Path treats paths as objects: join with /, check with .exists() and .is_dir(), list with .glob('*.txt'), read size with .stat().st_size, make folders with .mkdir(parents=True, exist_ok=True). It replaces most of os.path.",
+  "body": "```python\nfrom pathlib import Path\nTXT = PROJECT / \"data/raw/freddie/txt\"\nfiles = sorted(TXT.glob(\"orig_*Q*.txt\"))     # pattern match in a folder\nnames = [f.name for f in files]               # 'orig_2016Q1.txt'\nempty = [f.name for f in files if f.stat().st_size == 0]\nOUT = PROJECT / \"data/outputs/vintage\"\nOUT.mkdir(parents=True, exist_ok=True)        # create, incl. parents; no error if it exists\n(OUT / \"checks.csv\").exists()\n```\n| Need | pathlib | old os way |\n|---|---|---|\n| join | `a / \"b\"` | `os.path.join(a, \"b\")` |\n| exists | `p.exists()` | `os.path.exists(p)` |\n| file name | `p.name`, `p.stem`, `p.suffix` | `os.path.basename` |\n| parent | `p.parent` | `os.path.dirname` |\n\n**Tip:** DuckDB and some libraries want a string: `str(path)`.",
+  "quiz": [
+   {
+    "q": "Which creates nested folders without erroring if they exist?",
+    "o": [
+     "p.mkdir()",
+     "p.mkdir(parents=True, exist_ok=True)",
+     "os.mkdir(p)",
+     "p.touch()"
+    ],
+    "a": 1,
+    "why": "parents=True creates missing parents; exist_ok=True avoids the error."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "pathlib"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "py-os-replace",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "os.replace: save safely with a temp file",
+  "key": "Write temp → check → rename",
+  "summary": "Your notebooks never write straight into the final database. They build a .tmp.duckdb, run all checks, and only then call os.replace(TMP, FINAL). The rename is atomic: you get either the old good file or the new good file, never a half-written one.",
+  "body": "**Your cells:**\n```python\nif TMP_DB_FILE.exists():\n    TMP_DB_FILE.unlink()                 # delete a leftover temp file from a failed run\ncon = duckdb.connect(str(TMP_DB_FILE))\n...                                      # build tables, run checks\ncon.close()                              # must close before renaming on Windows\nif all(row[-1] for row in check_results):\n    os.replace(TMP_DB_FILE, DB_FILE)     # atomic swap\nelse:\n    raise RuntimeError(\"A check failed: the new database is NOT saved\")\n```\n- `unlink()` = delete a file (pathlib).\n- `os.replace` overwrites the target if it exists (unlike `os.rename` on Windows).\n- `all(row[-1] for row in check_results)`: every check row's last item (passed) is True.\n\n**This pattern is worth reusing anywhere outputs feed other steps.**",
+  "quiz": [
+   {
+    "q": "Why close the DuckDB connection before os.replace?",
+    "o": [
+     "Speed",
+     "An open file can't be replaced on Windows and may be incomplete",
+     "DuckDB requires it to commit SQL",
+     "No reason"
+    ],
+    "a": 1,
+    "why": "The file must be fully written and unlocked before renaming."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "os",
+   "duckdb"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb"
+ },
+ {
+  "id": "py-zip-shutil",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "zipfile and shutil: extracting nested zips",
+  "key": "Zip inside a zip",
+  "summary": "Freddie Mac ships annual zips containing quarterly zips containing text files. Your notebook opens the annual zip, streams the inner zip to a scratch file with shutil.copyfileobj, then extracts orig and perf files only if they don't already exist.",
+  "body": "```python\nimport zipfile, shutil\nwith zipfile.ZipFile(ZIP_FOLDER / f\"historical_data_{quarter[:4]}.zip\") as annual_zip:\n    with annual_zip.open(f\"historical_data_{quarter}.zip\") as source, open(scratch_zip, \"wb\") as target:\n        shutil.copyfileobj(source, target)    # copy in chunks, low memory\nwith zipfile.ZipFile(scratch_zip) as quarter_zip:\n    for kind in [\"orig\", \"perf\"]:\n        target_file = TXT_FOLDER / f\"{kind}_{quarter}.txt\"\n        if not target_file.exists():          # never overwrite\n            with quarter_zip.open(f\"{kind}_{quarter}.txt\") as source, open(target_file, \"wb\") as target:\n                shutil.copyfileobj(source, target)\n```\n- `with ... as`: opens and *always* closes, even on error.\n- `\"wb\"`: write binary. `quarter[:4]`: first 4 characters ('2016').\n- `copyfileobj` streams instead of loading a multi-GB file into memory.",
+  "quiz": [
+   {
+    "q": "Why use shutil.copyfileobj instead of .read()?",
+    "o": [
+     "Faster typing",
+     "Streams in chunks so huge files don't fill memory",
+     "Decompresses better",
+     "Required by zipfile"
+    ],
+    "a": 1,
+    "why": "It copies piece by piece."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "zipfile",
+   "shutil"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "py-fstrings",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "f-strings and formatting",
+  "key": "f\"{x:.1%}\"",
+  "summary": "f-strings put variables inside text: f\"T = {T:%Y-%m}\". The part after the colon formats it: .1f one decimal, .1% as a percentage, , for thousands, %Y-%m for dates. Your notebooks use them in every print and file name.",
+  "body": "```python\nrate = 0.01834; n = 1234567; T = pd.Timestamp(\"2026-06-30\")\nf\"{rate:.2%}\"       # '1.83%'\nf\"{n:,}\"            # '1,234,567'\nf\"{T:%Y-%m}\"        # '2026-06'\nf\"{(time.time() - notebook_start) / 60:.1f} minutes\"\nf\"orig_{quarter}.txt\"   # build file names\n```\n**SQL inside f-strings:** `f\"ATTACH '{SOURCE_DB}' AS source\"` is fine for your own paths, but never for user input (SQL injection); use parameters (`con.execute(\"... ?\", [value])`) there.",
+  "quiz": [
+   {
+    "q": "f'{0.256:.1%}' gives…",
+    "o": [
+     "0.3%",
+     "25.6%",
+     "26%",
+     "0.256%"
+    ],
+    "a": 1,
+    "why": ".1% multiplies by 100 and keeps one decimal."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "python"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "py-comprehensions",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "List comprehensions and any/all",
+  "key": "[x for x in xs if cond]",
+  "summary": "A list comprehension builds a list in one line: [f.name for f in files if f.stat().st_size == 0]. any() and all() test a condition across items. Your notebooks use these for file checks and to decide whether every validation check passed.",
+  "body": "```python\nexpected = [str(q) for q in pd.period_range(\"2016Q1\", \"2026Q2\", freq=\"Q\")]\nstill_missing = [q for q in expected if f\"orig_{q}.txt\" not in present]\nall(row[-1] for row in check_results)     # True only if every check passed\nany(f.stat().st_size == 0 for f in files) # True if at least one file is empty\n```\nRead it as: *give me X, for each item, if condition*. When it gets longer than one line, a normal for-loop is clearer, which is what your missing-quarters cell does.",
+  "quiz": [
+   {
+    "q": "all([]) returns…",
+    "o": [
+     "False",
+     "True",
+     "Error",
+     "None"
+    ],
+    "a": 1,
+    "why": "all() of an empty list is True: watch out when the check list is empty."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "python"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "py-time",
+  "section": "coding",
+  "topic": "Python basics",
+  "title": "Timing a notebook",
+  "key": "time.time()",
+  "summary": "notebook_start = time.time() at the top and (time.time() − notebook_start)/60 at the end reports run time in minutes. time.time() returns seconds since 1970 as a float. For one cell in Jupyter, %%time does the same.",
+  "body": "```python\nimport time\nnotebook_start = time.time()\n...\nprint(f\"Run time: {(time.time() - notebook_start) / 60:.1f} minutes\")\n```\n**Why log it:** you'll see when a 3% sample run turns into a 100% run that takes an hour, before you start it on a laptop.",
+  "quiz": [
+   {
+    "q": "time.time() returns…",
+    "o": [
+     "A datetime",
+     "Seconds since 1970 as a float",
+     "Milliseconds",
+     "The CPU time"
+    ],
+    "a": 1,
+    "why": "Unix epoch seconds."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "python"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "db-what",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "What DuckDB is and why you use it",
+  "key": "SQLite for analytics",
+  "summary": "DuckDB is an in-process analytical database: no server, one file (or memory), very fast SQL over big tables. It reads CSV, text and Parquet directly and hands results to pandas. That's why your 10 years of Freddie Mac data fits on a laptop.",
+  "body": "**Why it suits credit data**\n- Columnar and vectorised: aggregations over millions of loan-months in seconds.\n- Larger-than-memory: spills to disk; `SET memory_limit = '8GB'` caps RAM.\n- Zero setup: `pip install duckdb`.\n- Talks to pandas both ways: `.df()` to get a DataFrame; it can also query a DataFrame by name.\n\n**vs pandas:** use DuckDB for joins, group-bys and filtering on big data; bring the *small* result into pandas for charts and modelling.\n\n**vs PostgreSQL:** no server or users; one process at a time writes to a file, which is why each of your notebooks writes its own database.",
+  "quiz": [
+   {
+    "q": "Why does each CRM Portfolio notebook write its own DuckDB file?",
+    "o": [
+     "DuckDB can't hold many tables",
+     "A DuckDB file has one writer at a time, so notebooks can run in parallel",
+     "Speed only",
+     "Git limits"
+    ],
+    "a": 1,
+    "why": "Separate files avoid write locks between notebooks."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "duckdb"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "db-connect-attach",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "connect and ATTACH … READ_ONLY",
+  "key": "One DB to write, one to read",
+  "summary": "duckdb.connect(path) opens (or creates) a database file you write to. ATTACH adds a second database under an alias. Your notebooks attach the previous step's database as 'source' in READ_ONLY mode, so they can read it but never damage it.",
+  "body": "**Your cell:**\n```python\ncon = duckdb.connect(str(TMP_DB_FILE))                       # this notebook's own DB\ncon.execute(\"SET memory_limit = '8GB'\").fetchall()            # cap RAM\ncon.execute(f\"ATTACH '{SOURCE_DB}' AS source (READ_ONLY)\").fetchall()\ncon.sql(\"SELECT table_name, estimated_size FROM duckdb_tables() WHERE database_name = 'source'\").df()\n```\n- Tables are then addressed as `source.loans`, `source.run_info`.\n- New tables you `CREATE` go into the temp DB (the default).\n- `duckdb_tables()` is a built-in listing all tables with approximate row counts.\n\n**Chain in your project:** data_foundation → eda → vintage / roll rates → models. Each notebook reads the one before it.",
+  "quiz": [
+   {
+    "q": "Tables in the attached database are referenced as…",
+    "o": [
+     "loans",
+     "source.loans",
+     "main.loans",
+     "attach.loans"
+    ],
+    "a": 1,
+    "why": "Prefix with the alias given in ATTACH."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "duckdb"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/02_eda.ipynb"
+ },
+ {
+  "id": "db-sql-df",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "con.sql vs con.execute, .df() vs .fetchall()",
+  "key": "Getting results out",
+  "summary": "con.sql(query) returns a lazy relation; add .df() for a pandas DataFrame or .fetchall() for Python tuples. con.execute(query) runs a statement (like SET or ATTACH) immediately. Your notebooks use .fetchall()[0][0] to pull one value out.",
+  "body": "```python\ncon.sql(\"SELECT count(*) FROM source.loans\").fetchall()      # [(1234567,)]\ncon.sql(\"SELECT count(*) FROM source.loans\").fetchall()[0][0] # 1234567\ndf = con.sql(\"SELECT * FROM source.run_info\").df()            # DataFrame\ncon.execute(\"CREATE TABLE x AS SELECT ...\")                   # run a statement\nT = pd.Timestamp(con.sql(\"SELECT t_month FROM source.run_info\").fetchall()[0][0])\n```\n- `[0][0]`: first row, first column.\n- Jupyter displays a relation as a table preview, so a cell ending in `con.sql(...)` shows results without `.df()`.\n\n**Query a DataFrame directly:** `con.sql(\"SELECT avg(pd) FROM my_df\")` works if `my_df` is a pandas variable in scope.",
+  "quiz": [
+   {
+    "q": "What does .fetchall()[0][0] return?",
+    "o": [
+     "A DataFrame",
+     "The first value of the first row",
+     "All rows",
+     "Column names"
+    ],
+    "a": 1,
+    "why": "fetchall gives a list of tuples; [0][0] picks one scalar."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "duckdb",
+   "pandas"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb"
+ },
+ {
+  "id": "db-temp-tables",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "CREATE TEMP TABLE and CTEs",
+  "key": "Build in steps",
+  "summary": "Break big queries into named steps. A CTE (WITH x AS (...)) lives for one query; a TEMP TABLE lives until the connection closes and isn't saved in the file. Your vintage notebook makes a temp table of each loan's first default, then reuses it.",
+  "body": "**Your cell:**\n```sql\nCREATE TEMP TABLE first_defaults AS\nSELECT l.loan_id,\n       CAST(substring(l.orig_quarter, 1, 4) AS INTEGER)               AS vintage_year,\n       date_diff('month', l.first_payment_month, e.default_month) + 1 AS default_age\nFROM source.loans AS l\nJOIN source.default_episodes AS e\n  ON e.loan_id = l.loan_id AND e.episode_no = 1\n```\n- `substring(text, 1, 4)`: first 4 characters (SQL counts from 1).\n- `date_diff('month', a, b)`: whole months between dates. `+ 1` makes the first payment month age 1.\n- `episode_no = 1`: only the first default episode per loan.\n\nUse `CREATE TABLE` (no TEMP) for results you want saved in the database.",
+  "quiz": [
+   {
+    "q": "A TEMP TABLE in DuckDB…",
+    "o": [
+     "Is saved in the file",
+     "Disappears when the connection closes",
+     "Is read-only",
+     "Lives in pandas"
+    ],
+    "a": 1,
+    "why": "Temp tables are session-only."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "duckdb",
+   "sql"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb"
+ },
+ {
+  "id": "db-filter-quantile",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "quantile_cont … FILTER (WHERE …)",
+  "key": "Aggregate only valid rows",
+  "summary": "FILTER (WHERE …) applies a condition to one aggregate without filtering the whole query. Your EDA computes quartiles of credit score per vintage while ignoring the 9999 'not available' code, but still counts all loans in the same query.",
+  "body": "**Your cell (simplified):**\n```sql\nSELECT substring(orig_quarter, 1, 4) AS vintage,\n       count(*) AS loans,\n       quantile_cont(credit_score, [0.25, 0.5, 0.75]) FILTER (WHERE credit_score <> 9999) AS credit_score\nFROM source.loans\nGROUP BY vintage\nORDER BY vintage\n```\n- `quantile_cont(x, [..])`: interpolated quantiles, returned as a list.\n- `<>` means 'not equal'.\n- `count(*)` still counts every loan; only the quantile ignores 9999.\n\n**Same idea for rates:** `avg(defaulted::INT) FILTER (WHERE mob >= 12)`.",
+  "quiz": [
+   {
+    "q": "FILTER (WHERE …) applies to…",
+    "o": [
+     "The whole query",
+     "Only the aggregate it follows",
+     "Only joins",
+     "Only ORDER BY"
+    ],
+    "a": 1,
+    "why": "It restricts one aggregate's input rows."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "duckdb",
+   "sql"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/02_eda.ipynb"
+ },
+ {
+  "id": "db-parquet",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "Parquet: reading and writing",
+  "key": "Columnar files",
+  "summary": "Parquet stores data by column, compressed and typed, so reading 3 columns of a 50-column file reads only those 3. DuckDB queries Parquet files directly and writes them with COPY. It's the standard format for sharing large analytical tables.",
+  "body": "```python\n# read\ncon.sql(\"SELECT loan_id, credit_score FROM read_parquet('data/loans/*.parquet')\").df()\n# write a table out\ncon.execute(\"COPY loans TO 'data/loans.parquet' (FORMAT parquet)\")\n# partitioned by vintage: one folder per year\ncon.execute(\"COPY loans TO 'data/loans' (FORMAT parquet, PARTITION_BY (vintage_year))\")\n# pandas\ndf = pd.read_parquet(\"data/loans.parquet\", columns=[\"loan_id\", \"credit_score\"])\ndf.to_parquet(\"out.parquet\", index=False)\n```\n**CSV vs Parquet:** Parquet keeps types (dates stay dates), is 5 to 10× smaller and much faster to scan. CSV is for humans and Excel.\n\n**DuckDB file vs Parquet:** a .duckdb file holds many tables plus indexes and is great for one project's pipeline; Parquet is better for exchanging data between tools (dbt, Spark, pandas).",
+  "quiz": [
+   {
+    "q": "Why is reading 2 columns from Parquet fast?",
+    "o": [
+     "It's in memory",
+     "Columnar storage reads only the needed columns",
+     "It's text",
+     "It's indexed by row"
+    ],
+    "a": 1,
+    "why": "Columns are stored separately, so others are skipped."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "parquet",
+   "duckdb"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "db-read-text",
+  "section": "coding",
+  "topic": "DuckDB & Parquet",
+  "title": "Loading pipe-delimited text into DuckDB",
+  "key": "read_csv with a schema",
+  "summary": "Freddie Mac files are pipe-delimited text with no header. DuckDB's read_csv reads them straight into a table when you give the delimiter, the column names and their types. Declaring types avoids slow, wrong auto-detection on huge files.",
+  "body": "```python\ncols = {\"credit_score\": \"INTEGER\", \"first_payment_date\": \"VARCHAR\", \"orig_ltv\": \"INTEGER\", ...}\ncon.execute(f'''\n    CREATE TABLE loans AS\n    SELECT * FROM read_csv('{TXT_FOLDER}/orig_*.txt',\n                           delim='|', header=false, columns={cols},\n                           filename=true)\n''')\n```\n- A glob `orig_*.txt` loads all quarters in one go.\n- `filename=true` adds the source file name as a column, handy for the quarter.\n- Then `USING SAMPLE 3 PERCENT (bernoulli, 2016)` or `setseed()` + `random()` gives a reproducible sample, which is how your `SAMPLE_PCT` switch works.",
+  "quiz": [
+   {
+    "q": "Why pass column types to read_csv for big files?",
+    "o": [
+     "Required",
+     "Avoids slow and wrong type guessing",
+     "Smaller files",
+     "Adds headers"
+    ],
+    "a": 1,
+    "why": "Auto-detection samples rows and can guess wrong."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "duckdb"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "pd-core",
+  "section": "coding",
+  "topic": "pandas & NumPy",
+  "title": "pandas in 10 moves",
+  "key": "DataFrame basics",
+  "summary": "The ten pandas operations you'll use constantly: select columns, filter rows, new columns, groupby-aggregate, merge, sort, value_counts, pivot_table, apply sparingly, and to_csv/to_parquet. Most credit analysis is groupby and merge.",
+  "body": "```python\ndf[[\"loan_id\", \"ltv\"]]                          # select\ndf[df[\"ltv\"] > 80]                               # filter\ndf[\"dti_band\"] = pd.cut(df[\"dti\"], [0, 30, 40, 50, 100])   # bin\ndf.groupby(\"vintage\")[\"default\"].mean()          # bad rate by vintage\ndf.groupby(\"band\").agg(loans=(\"loan_id\", \"size\"), bads=(\"default\", \"sum\"))\ndf.merge(perf, on=\"loan_id\", how=\"left\")         # join\ndf.sort_values(\"score\", ascending=False)\ndf[\"grade\"].value_counts(normalize=True)\ndf.pivot_table(index=\"vintage\", columns=\"mob\", values=\"cum_dr\")\ndf.to_parquet(\"x.parquet\", index=False)\n```\n**Rule:** if it's a big join or group-by, do it in DuckDB and bring the summary into pandas.",
+  "quiz": [
+   {
+    "q": "df.groupby('vintage')['default'].mean() gives…",
+    "o": [
+     "Count of loans",
+     "Default rate per vintage",
+     "Sum of defaults",
+     "Total rows"
+    ],
+    "a": 1,
+    "why": "Mean of a 0/1 column is a rate."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "pandas"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05"
+ },
+ {
+  "id": "pd-dates",
+  "section": "coding",
+  "topic": "pandas & NumPy",
+  "title": "Dates: Timestamp, period_range, months between",
+  "key": "Time is the hardest column",
+  "summary": "Credit data is all about time. pd.Timestamp holds a date; pd.period_range makes sequences of quarters or months; date differences in months are best done in DuckDB (date_diff) or by converting to monthly periods in pandas.",
+  "body": "```python\nT = pd.Timestamp(\"2026-06-30\")\npd.period_range(\"2016Q1\", \"2026Q2\", freq=\"Q\")         # 42 quarters\nquarters = [str(q) for q in _]                         # '2016Q1', ...\ndf[\"month\"] = pd.to_datetime(df[\"yyyymm\"], format=\"%Y%m\")\ndf[\"mob\"] = (df[\"month\"].dt.to_period(\"M\") - df[\"first_pay\"].dt.to_period(\"M\")).apply(lambda x: x.n) + 1\nT + pd.DateOffset(months=12)                           # one year later\n```\n**Your notebooks read T (the last reporting month) from `run_info` instead of retyping it**, so every notebook agrees on 'today'.",
+  "quiz": [
+   {
+    "q": "pd.period_range('2016Q1','2016Q4',freq='Q') has how many items?",
+    "o": [
+     "3",
+     "4",
+     "12",
+     "1"
+    ],
+    "a": 1,
+    "why": "Q1, Q2, Q3, Q4."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "pandas"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "np-core",
+  "section": "coding",
+  "topic": "pandas & NumPy",
+  "title": "NumPy for credit maths",
+  "key": "Vectors, not loops",
+  "summary": "NumPy does maths on whole arrays at once. You need a handful: np.where for conditions, np.clip to cap PDs, np.log and np.exp for log-odds, matrix power for Markov chains, and np.random with a seed for reproducible sampling.",
+  "body": "```python\nimport numpy as np\npd_ = np.clip(pd_, 0.0003, 0.9999)                 # floor/cap PDs\nlogodds = np.log(pd_ / (1 - pd_))\npd_scn = 1 / (1 + np.exp(-(logodds + np.log(1.3)))) # 1.3x odds scenario\nstage = np.where(dpd >= 30, 2, 1)\nM12 = np.linalg.matrix_power(M, 12)                # 12-month transitions\nrng = np.random.default_rng(42); rng.choice(ids, 1000, replace=False)\n```\n**Why it matters:** a loop over 10 million loans takes minutes; the vectorised line takes milliseconds.",
+  "quiz": [
+   {
+    "q": "np.linalg.matrix_power(M, 12) gives…",
+    "o": [
+     "M × 12",
+     "The 12-step transition matrix",
+     "Element-wise M^12",
+     "The inverse"
+    ],
+    "a": 1,
+    "why": "Matrix power multiplies M by itself 12 times; element-wise ** would be wrong."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "numpy"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/03_pd_lifetime.ipynb"
+ },
+ {
+  "id": "sk-split-fit",
+  "section": "coding",
+  "topic": "Modelling libraries",
+  "title": "statsmodels vs scikit-learn for logistic regression",
+  "key": "Inference vs prediction",
+  "summary": "statsmodels gives the full regression table (coefficients, p-values, confidence intervals) that validators want; scikit-learn focuses on fit/predict pipelines and metrics, and adds regularisation by default. Scorecards are usually fitted in statsmodels, scored and evaluated with scikit-learn metrics.",
+  "body": "```python\nimport statsmodels.formula.api as smf\nm = smf.logit(\"bad ~ woe_ltv + woe_dti + woe_score\", data=train).fit()\nprint(m.summary())                    # coefficients, p-values\ntrain[\"pd\"] = m.predict(train)\n\nfrom sklearn.linear_model import LogisticRegression\nclf = LogisticRegression(penalty=None, max_iter=1000).fit(X_train, y_train)\np = clf.predict_proba(X_test)[:, 1]   # column 1 = P(bad)\n```\n**Gotcha:** scikit-learn's LogisticRegression is L2-regularised by default (C=1.0). For a classic scorecard, set `penalty=None` or the coefficients shrink.",
+  "quiz": [
+   {
+    "q": "predict_proba(X)[:, 1] returns…",
+    "o": [
+     "Class labels",
+     "Probability of class 1 (bad)",
+     "Probability of good",
+     "Log-odds"
+    ],
+    "a": 1,
+    "why": "Column 1 is the positive class."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "statsmodels",
+   "scikit-learn"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+ },
+ {
+  "id": "sk-metrics",
+  "section": "coding",
+  "topic": "Modelling libraries",
+  "title": "Metrics and confidence intervals",
+  "key": "roc_auc_score · proportion_confint",
+  "summary": "Two functions from your notebooks: sklearn's roc_auc_score for Gini (2·AUC − 1), and statsmodels' proportion_confint for a confidence interval on an observed default rate, e.g. 35 defaults out of 2,000 loans.",
+  "body": "```python\nfrom sklearn.metrics import roc_auc_score\ngini = 2 * roc_auc_score(test[\"bad\"], test[\"pd\"]) - 1\n\nfrom statsmodels.stats.proportion import proportion_confint\nlo, hi = proportion_confint(count=35, nobs=2000, alpha=0.05, method=\"wilson\")\n# observed 1.75%, 95% CI ≈ 1.26% to 2.42%\n```\n**Bootstrap a Gini interval:** resample the test set with replacement 500 times, compute Gini each time, take the 2.5th and 97.5th percentiles.\n\n**Wilson** intervals behave better than the simple normal approximation when default counts are small.",
+  "quiz": [
+   {
+    "q": "Which method is better for small default counts?",
+    "o": [
+     "Normal approximation",
+     "Wilson interval",
+     "No interval",
+     "t-test"
+    ],
+    "a": 1,
+    "why": "Wilson keeps coverage close to 95% even with few events."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "scikit-learn",
+   "statsmodels"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/3_model_development/02_pd_12m.ipynb"
+ },
+ {
+  "id": "mpl-style",
+  "section": "coding",
+  "topic": "Modelling libraries",
+  "title": "matplotlib: your chart style block",
+  "key": "plt.rcParams.update",
+  "summary": "The first cell of every notebook sets one chart style with plt.rcParams.update: size, fonts, colours, no top/right spines, light y-grid, left-aligned bold titles. Setting it once keeps 22 notebooks visually consistent and saves PNGs at 300 dpi for the README.",
+  "body": "```python\nimport matplotlib.pyplot as plt\nplt.rcParams.update({\n    \"figure.figsize\": (9, 5), \"savefig.dpi\": 300, \"savefig.bbox\": \"tight\",\n    \"axes.spines.top\": False, \"axes.spines.right\": False,\n    \"axes.grid\": True, \"axes.grid.axis\": \"y\",\n    \"axes.titlelocation\": \"left\", \"axes.titleweight\": \"bold\",\n})\nfig, ax = plt.subplots()\nax.plot(curve[\"mob\"], curve[\"cum_dr\"], color=COLORS[0], label=\"2019\")\nax.yaxis.set_major_formatter(plt.matplotlib.ticker.PercentFormatter(1.0))\nfig.savefig(OUTPUT_FOLDER / \"vintage.png\")\n```\n**fig, ax** (object style) beats `plt.plot` once you have more than one chart in a cell.",
+  "quiz": [
+   {
+    "q": "What does 'savefig.bbox': 'tight' do?",
+    "o": [
+     "Smaller fonts",
+     "Crops extra white space when saving",
+     "Adds a border",
+     "Locks axes"
+    ],
+    "a": 1,
+    "why": "It trims the saved image to the content."
+   }
+  ],
+  "sources": [],
+  "level": 1,
+  "tags": [
+   "matplotlib"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-05",
+  "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ }
+]
