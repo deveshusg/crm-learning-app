@@ -15,7 +15,7 @@ Notebooks 1.01-4.02 and 6.01 are done (generated from docs/WALKTHROUGH.md). Rema
 - notebooks/5_model_validation/09_findings_and_rating.ipynb
 
 ## Checkpoint quizzes for CRM Portfolio notebooks
-Add 3-4 quiz questions (testing understanding, not recall) to the take-away card of each notebook series (pf-101-takeaway … pf-601-takeaway); then remove the line.
+Add 3-4 quiz questions (testing understanding, not recall) for each notebook to content/portfolio_quiz.json as {"pf-101-takeaway": [quiz items], ...}, re-run tools/walkthrough_to_cards.py so they merge in, then remove that notebook from this list.
 - pf-101, pf-102, pf-201, pf-202, pf-301, pf-302, pf-303, pf-304, pf-305, pf-306, pf-401, pf-402, pf-601
 
 ## Expert tracks to build next (8-12 steps each)

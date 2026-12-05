@@ -144,6 +144,11 @@ for nb in NB_ORDER:
 quick = {"path": "notebooks/1_data/01_data_foundation.ipynb", "title": "1.01 Quick tour: 20 cards with quizzes", "series": "walk-1-01"}
 tree[1]["files"].insert(1, quick)
 
+extra = ROOT / "portfolio_quiz.json"   # {card_id: [quiz items]}: hand-written questions that survive regeneration
+if extra.exists():
+    qz = json.loads(extra.read_text(encoding="utf-8"))
+    for c in cards:
+        if c["id"] in qz: c["quiz"] = qz[c["id"]]
 for c in cards:
     assert re.fullmatch(r"[a-z0-9-]+", c["id"]), c["id"]
 assert len({c["id"] for c in cards}) == len(cards)
