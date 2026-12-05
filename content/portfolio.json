@@ -1,0 +1,160 @@
+{
+ "repo": "deveshusg/CRM_Portfolio",
+ "tree": [
+  {
+   "folder": "Start here",
+   "files": [
+    {
+     "path": "docs/WALKTHROUGH.md",
+     "title": "Project overview",
+     "series": "pf-overview"
+    }
+   ]
+  },
+  {
+   "folder": "1 · Data",
+   "files": [
+    {
+     "path": "notebooks/1_data/01_data_foundation.ipynb",
+     "title": "1.01 Data foundation",
+     "series": "pf-101"
+    },
+    {
+     "path": "notebooks/1_data/01_data_foundation.ipynb",
+     "title": "1.01 Quick tour: 20 cards with quizzes",
+     "series": "walk-1-01"
+    },
+    {
+     "path": "notebooks/1_data/02_eda.ipynb",
+     "title": "1.02 Exploratory data analysis",
+     "series": "pf-102"
+    }
+   ]
+  },
+  {
+   "folder": "2 · Portfolio analysis",
+   "files": [
+    {
+     "path": "notebooks/2_portfolio_analysis/01_vintage.ipynb",
+     "title": "2.01 Vintage analysis",
+     "series": "pf-201"
+    },
+    {
+     "path": "notebooks/2_portfolio_analysis/02_roll_rates.ipynb",
+     "title": "2.02 Roll rates",
+     "series": "pf-202"
+    }
+   ]
+  },
+  {
+   "folder": "3 · Model development",
+   "files": [
+    {
+     "path": "notebooks/3_model_development/01_origination_scorecard.ipynb",
+     "title": "3.01 Origination scorecard",
+     "series": "pf-301"
+    },
+    {
+     "path": "notebooks/3_model_development/02_pd_12m.ipynb",
+     "title": "3.02 12-month PD",
+     "series": "pf-302"
+    },
+    {
+     "path": "notebooks/3_model_development/03_pd_lifetime.ipynb",
+     "title": "3.03 Lifetime PD",
+     "series": "pf-303"
+    },
+    {
+     "path": "notebooks/3_model_development/04_scenarios.ipynb",
+     "title": "3.04 Macro scenarios",
+     "series": "pf-304"
+    },
+    {
+     "path": "notebooks/3_model_development/05_lgd.ipynb",
+     "title": "3.05 LGD",
+     "series": "pf-305"
+    },
+    {
+     "path": "notebooks/3_model_development/06_ead.ipynb",
+     "title": "3.06 EAD",
+     "series": "pf-306"
+    }
+   ]
+  },
+  {
+   "folder": "4 · IFRS 9 ECL",
+   "files": [
+    {
+     "path": "notebooks/4_ifrs9_ecl/01_staging.ipynb",
+     "title": "4.01 Staging and SICR",
+     "series": "pf-401"
+    },
+    {
+     "path": "notebooks/4_ifrs9_ecl/02_ecl.ipynb",
+     "title": "4.02 ECL",
+     "series": "pf-402"
+    }
+   ]
+  },
+  {
+   "folder": "5 · Model validation",
+   "files": [
+    {
+     "path": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+     "title": "5.01 Scope and data",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/02_origination_scorecard.ipynb",
+     "title": "5.02 Origination scorecard",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/03_pd_12m.ipynb",
+     "title": "5.03 Pd 12m",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/04_pd_lifetime.ipynb",
+     "title": "5.04 Pd lifetime",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/05_lgd.ipynb",
+     "title": "5.05 Lgd",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/06_ead.ipynb",
+     "title": "5.06 Ead",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/07_staging_sicr.ipynb",
+     "title": "5.07 Staging sicr",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/08_ecl_and_scenarios.ipynb",
+     "title": "5.08 Ecl and scenarios",
+     "series": null
+    },
+    {
+     "path": "notebooks/5_model_validation/09_findings_and_rating.ipynb",
+     "title": "5.09 Findings and rating",
+     "series": null
+    }
+   ]
+  },
+  {
+   "folder": "6 · Monitoring",
+   "files": [
+    {
+     "path": "notebooks/6_monitoring/01_monitoring.ipynb",
+     "title": "6.01 Monitoring",
+     "series": "pf-601"
+    }
+   ]
+  }
+ ]
+}

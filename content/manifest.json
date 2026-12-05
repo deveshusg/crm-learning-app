@@ -1,5 +1,5 @@
 {
- "version": 2,
+ "version": 3,
  "updated": "2026-12-05",
  "files": [
   "cards/regulations.json",
@@ -13,7 +13,10 @@
   "sections.json",
   "curriculum.json",
   "feeds.json",
-  "series.json"
+  "series.json",
+  "cards/portfolio.json",
+  "portfolio.json",
+  "glossary.json"
  ],
  "deep": [],
  "app": {

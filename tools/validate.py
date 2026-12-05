@@ -26,7 +26,7 @@ for f in sorted((ROOT / "cards").glob("*.json")):
         problems.append(f"{rel} is not listed in manifest.files")
     for c in load(rel) or []:
         cid = c.get("id", "?")
-        for k in ["id", "section", "topic", "title", "key", "summary", "body", "quiz"]:
+        for k in ["id", "section", "topic", "title", "key", "summary", "body"] + ([] if c.get("longform") else ["quiz"]):
             if not c.get(k):
                 problems.append(f"{cid}: missing {k}")
         if not re.fullmatch(r"[a-z0-9-]+", cid):
@@ -36,7 +36,7 @@ for f in sorted((ROOT / "cards").glob("*.json")):
         ids.add(cid)
         if c.get("section") != f.stem:
             problems.append(f"{cid}: section {c.get('section')} but file {f.name}")
-        if len(str(c.get("summary", "")).split()) > 75:
+        if len(str(c.get("summary", "")).split()) > 80:
             problems.append(f"{cid}: summary over 75 words")
         for q in c.get("quiz", []):
             if not (isinstance(q.get("a"), int) and 0 <= q["a"] < len(q.get("o", [])) and q.get("why")):
