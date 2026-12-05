@@ -18,10 +18,11 @@
 <nav id="bar" aria-label="Card actions">
   <button data-bar="deeper"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg><span>Go deeper</span></button>
   <button data-bar="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg><span>Quiz</span></button>
+  <button data-bar="note"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg><span>Note</span></button>
   <button data-bar="save"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Save</span></button>
   <button data-bar="share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>Share</span></button>
 </nav>
-<div id="hint" hidden><div><b>How to read</b><p>Swipe <b>up</b> for the next card<br>Swipe <b>left</b> to read more<br>Swipe <b>right</b> for sections<br><b>Tap</b> a card for Go deeper, Quiz, Save</p><button class="btn red" id="hintOk">Got it</button></div></div>
+<div id="hint" hidden><div><b>How to read</b><p>Swipe <b>up</b> for the next card<br>Long cards: scroll, then keep swiping up<br>Swipe <b>left</b> to read more<br>Swipe <b>right</b> for the menu<br><b>Tap</b> a card for Go deeper, Quiz, Note, Save<br><b>Pull down</b> on the first card to refresh<br>Underlined terms: tap for a definition</p><button class="btn red" id="hintOk">Got it</button></div></div>
 
 <div id="scrim" hidden></div>
 <aside id="drawer" aria-hidden="true">
@@ -44,6 +45,7 @@
   <div id="results" class="sheet-body"></div>
 </section>
 
+<div id="gloss" hidden></div>
 <div id="toast" hidden></div>
 <script src="vendor/marked.min.js"></script>
 <script src="vendor/purify.min.js"></script>

@@ -20,6 +20,9 @@ This repo feeds Devesh's Android study app **CRM Learn** (Inshorts-style cards o
 | `content/series.json` | ordered series: deep tracks and notebook walkthroughs |
 | `content/cards/walkthrough.json` | cards that walk through Devesh's CRM_Portfolio notebooks (hidden section, reached via Series) |
 | `content/backlog.md` | topics waiting to become cards or series steps |
+| `content/cards/portfolio.json` | cell-by-cell cards generated from CRM_Portfolio's `docs/WALKTHROUGH.md` (hidden section, opened from the CRM Portfolio screen) |
+| `content/portfolio.json` | the CRM Portfolio folder tree: folders → files → series id (null = "coming") |
+| `content/glossary.json` | `[{term, aliases, def}]`: terms the app underlines and defines on tap |
 | `content/feeds.json` | live regulator RSS feeds and keyword filter |
 | `content/deep/<card-id>.md` | long deep dives (markdown) |
 
@@ -40,11 +43,19 @@ This repo feeds Devesh's Android study app **CRM Learn** (Inshorts-style cards o
   "origin": "Claude",                  // or "Medium", "GitHub", "RBI", the source type for community-derived cards
   "added": "2026-12-05",
   "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb",   // optional: path in deveshusg/CRM_Portfolio
-  "code": "optional code block shown with a Copy button"
+  "code": "optional code block shown with a Copy button",
+  "viz": {"type": "line|bars|heat|flow", "...": "optional chart for the card's top panel, see below"},
+  "longform": true            // optional: card shows its whole body full-page (walkthroughs); quiz becomes optional
 }
 ```
 - Every card needs at least one quiz question that tests understanding (the app uses it for spaced repetition).
 - Quiz options: 3-4, one correct, `a` is the 0-based index.
+- **Top panel must add value.** It shows, in order of preference: `viz` (a small chart or diagram), else the first lines of `code`, else `key` set large if it is a formula (contains = × ÷ Σ), else nothing (slim band). Give concept cards a `viz` when a picture explains it:
+  - `{"type":"line","x":[labels],"series":[{"name","y":[numbers]}],"ylabel","note"}`
+  - `{"type":"bars","labels":[...],"values":[...],"fmt":"{}%","note"}`
+  - `{"type":"heat","rows":[...],"cols":[...],"m":[[0-100,...]],"note"}`
+  - `{"type":"flow","steps":[{"t":"Stage 1","s":"12-month ECL"}]}`
+  Mark made-up numbers "illustrative" in `note`.
 
 ## News schema (`content/news.json`)
 ```json
@@ -63,6 +74,8 @@ Save as `content/deep/<card-id>.md`, add the id to `manifest.deep`, bump `versio
 - **Expert tracks** (group "Expert tracks"): one skill from basics to expert, each card assuming the previous one. Steps are cards in their normal section (topic = the series name), level 2-3, with worked examples.
 - **Notebook walkthroughs** (group "CRM Portfolio walkthrough"): one series per notebook in `deveshusg/CRM_Portfolio`, in notebook order. One card per block of cells: what it does, why, the key syntax, a gotcha, and the real code in `code` (trimmed to the essential lines). Cards go in `cards/walkthrough.json`, ids `wt-<notebook-slug>-NN`, `notebook` set to the path.
 Append new steps at the end of a series; never reorder existing ones (progress is tracked by card id).
+
+**CRM Portfolio cards are generated, not hand-written:** run `python3 tools/walkthrough_to_cards.py <CRM_Portfolio clone>` after `docs/WALKTHROUGH.md` changes there. It rewrites `cards/portfolio.json`, `portfolio.json` and the "CRM Portfolio" series. Notebooks not yet in WALKTHROUGH.md (the 5.x validation notebooks) get hand-written cards in `cards/walkthrough.json` in the same style (longform: true, one card per code cell, quoting the code and explaining it), a series with group "CRM Portfolio" and `path` set to the notebook, and their entry in `portfolio.json` pointed at that series id; re-running the generator keeps them only if you also add them back, so prefer adding those notebooks to WALKTHROUGH.md upstream when possible.
 
 ## Curriculum
 `curriculum.json` is a list of modules `{title, cards:[ids]}`. When adding a foundational card, slot it into the right module.

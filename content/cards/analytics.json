@@ -80,7 +80,65 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb"
+  "notebook": "notebooks/2_portfolio_analysis/01_vintage.ipynb",
+  "viz": {
+   "type": "line",
+   "x": [
+    "0",
+    "3",
+    "6",
+    "9",
+    "12",
+    "15",
+    "18",
+    "21",
+    "24",
+    "27",
+    "30",
+    "33",
+    "36"
+   ],
+   "ylabel": "cumulative default %",
+   "note": "Shape illustrative: two vintages by months on book",
+   "series": [
+    {
+     "name": "2019",
+     "y": [
+      0,
+      0.05,
+      0.18,
+      0.35,
+      0.52,
+      0.68,
+      0.82,
+      0.95,
+      1.05,
+      1.13,
+      1.2,
+      1.25,
+      1.29
+     ]
+    },
+    {
+     "name": "2016",
+     "y": [
+      0,
+      0.03,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.49,
+      0.57,
+      0.63,
+      0.68,
+      0.72,
+      0.75,
+      0.77
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "an-rollrate",
@@ -108,7 +166,49 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/2_portfolio_analysis/02_roll_rates.ipynb"
+  "notebook": "notebooks/2_portfolio_analysis/02_roll_rates.ipynb",
+  "viz": {
+   "type": "heat",
+   "rows": [
+    "Current",
+    "30",
+    "60",
+    "90+"
+   ],
+   "cols": [
+    "Cur",
+    "30",
+    "60",
+    "90+"
+   ],
+   "m": [
+    [
+     98,
+     2,
+     0,
+     0
+    ],
+    [
+     55,
+     25,
+     20,
+     0
+    ],
+    [
+     20,
+     10,
+     25,
+     45
+    ],
+    [
+     5,
+     2,
+     3,
+     90
+    ]
+   ],
+   "note": "Month-to-month moves, illustrative"
+  }
  },
  {
   "id": "an-flowrate",
@@ -190,7 +290,43 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "line",
+   "x": [
+    "0",
+    "12",
+    "24",
+    "36",
+    "48",
+    "60",
+    "72",
+    "84",
+    "96",
+    "108",
+    "120"
+   ],
+   "ylabel": "monthly default rate",
+   "note": "Typical mortgage seasoning hump, illustrative",
+   "series": [
+    {
+     "name": "hazard",
+     "y": [
+      0,
+      0.6,
+      1.0,
+      1.1,
+      0.95,
+      0.8,
+      0.65,
+      0.55,
+      0.45,
+      0.4,
+      0.35
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "an-segmentation",
@@ -245,7 +381,22 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb"
+  "notebook": "notebooks/3_model_development/01_origination_scorecard.ipynb",
+  "viz": {
+   "type": "bars",
+   "labels": [
+    "<620",
+    "620-700",
+    ">700"
+   ],
+   "values": [
+    -1.39,
+    0.0,
+    0.92
+   ],
+   "fmt": "{}",
+   "note": "WoE by score band, from the card's worked example"
+  }
  },
  {
   "id": "an-binning",
@@ -300,7 +451,28 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/6_monitoring/01_monitoring.ipynb"
+  "notebook": "notebooks/6_monitoring/01_monitoring.ipynb",
+  "viz": {
+   "type": "bars",
+   "labels": [
+    "Low dev",
+    "Low now",
+    "Mid dev",
+    "Mid now",
+    "High dev",
+    "High now"
+   ],
+   "values": [
+    20,
+    30,
+    50,
+    45,
+    30,
+    25
+   ],
+   "fmt": "{}%",
+   "note": "Score-band mix: development vs now (PSI 0.055)"
+  }
  },
  {
   "id": "an-reject-inference",

@@ -2,79 +2,108 @@
  {
   "id": "review",
   "name": "Review",
-  "icon": "review",
+  "group": "Learn",
   "color": "#e3120b"
+ },
+ {
+  "id": "mistakes",
+  "name": "Mistake deck",
+  "group": "Learn",
+  "color": "#d9453b"
  },
  {
   "id": "series",
   "name": "Series",
-  "icon": "path",
+  "group": "Learn",
   "color": "#3f5f2a"
  },
  {
   "id": "curriculum",
   "name": "Curriculum",
-  "icon": "path",
+  "group": "Learn",
   "color": "#5d6165"
  },
  {
-  "id": "news",
-  "name": "Regulatory updates",
-  "icon": "news",
-  "color": "#e3120b"
+  "id": "recap",
+  "name": "Weekly recap",
+  "group": "Learn",
+  "color": "#5d6165"
+ },
+ {
+  "id": "crm",
+  "name": "CRM Portfolio",
+  "group": "My project",
+  "color": "#24425c"
  },
  {
   "id": "regulations",
   "name": "Regulations",
-  "icon": "law",
+  "group": "Reference",
   "color": "#2e6f8e"
  },
  {
   "id": "analytics",
   "name": "Credit risk analytics",
-  "icon": "chart",
+  "group": "Reference",
   "color": "#7a5a12"
  },
  {
   "id": "modelling",
   "name": "Modelling",
-  "icon": "model",
+  "group": "Reference",
   "color": "#3f5f2a"
  },
  {
   "id": "validation",
   "name": "Validation & monitoring",
-  "icon": "check",
+  "group": "Reference",
   "color": "#6b3a6e"
  },
  {
   "id": "build",
   "name": "How to build it",
-  "icon": "build",
+  "group": "Reference",
   "color": "#a1401c"
  },
  {
   "id": "coding",
   "name": "Coding",
-  "icon": "code",
+  "group": "Reference",
   "color": "#24425c"
+ },
+ {
+  "id": "news",
+  "name": "Regulatory updates",
+  "group": "Updates & mine",
+  "color": "#e3120b"
  },
  {
   "id": "library",
   "name": "Library (on this phone)",
-  "icon": "folder",
+  "group": "Updates & mine",
   "color": "#e37400"
+ },
+ {
+  "id": "notes",
+  "name": "My notes",
+  "group": "Updates & mine",
+  "color": "#8a7a00"
  },
  {
   "id": "saved",
   "name": "Saved",
-  "icon": "star",
+  "group": "Updates & mine",
   "color": "#5d6165"
  },
  {
   "id": "walkthrough",
   "name": "Notebook walkthroughs",
-  "icon": "code",
+  "color": "#24425c",
+  "hidden": true
+ },
+ {
+  "id": "portfolio",
+  "name": "CRM Portfolio cells",
   "color": "#24425c",
   "hidden": true
  }

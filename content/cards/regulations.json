@@ -57,7 +57,24 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/4_ifrs9_ecl/01_staging.ipynb"
+  "notebook": "notebooks/4_ifrs9_ecl/01_staging.ipynb",
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "Stage 1",
+     "s": "12-month ECL"
+    },
+    {
+     "t": "Stage 2",
+     "s": "lifetime, SICR"
+    },
+    {
+     "t": "Stage 3",
+     "s": "lifetime, impaired"
+    }
+   ]
+  }
  },
  {
   "id": "ifrs9-sicr",
@@ -113,7 +130,28 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/4_ifrs9_ecl/02_ecl.ipynb"
+  "notebook": "notebooks/4_ifrs9_ecl/02_ecl.ipynb",
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "PD(t)",
+     "s": "marginal"
+    },
+    {
+     "t": "× LGD",
+     "s": "per scenario"
+    },
+    {
+     "t": "× EAD",
+     "s": "amortised"
+    },
+    {
+     "t": "× DF",
+     "s": "at EIR"
+    }
+   ]
+  }
  },
  {
   "id": "ifrs9-fli",
@@ -227,7 +265,24 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "Pillar 1",
+     "s": "min capital"
+    },
+    {
+     "t": "Pillar 2",
+     "s": "ICAAP, review"
+    },
+    {
+     "t": "Pillar 3",
+     "s": "disclosure"
+    }
+   ]
+  }
  },
  {
   "id": "basel-capital-ratios",
@@ -254,7 +309,24 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "bars",
+   "labels": [
+    "CET1",
+    "+CCB",
+    "Tier 1",
+    "Total"
+   ],
+   "values": [
+    4.5,
+    7,
+    6,
+    8
+   ],
+   "fmt": "{}%",
+   "note": "Basel minimums as % of RWA"
+  }
  },
  {
   "id": "basel-rwa",
@@ -362,7 +434,22 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "bars",
+   "labels": [
+    "Model RWA",
+    "72.5% × SA",
+    "SA RWA"
+   ],
+   "values": [
+    600,
+    725,
+    1000
+   ],
+   "fmt": "{}",
+   "note": "Floored RWA = max(600, 725) = 725"
+  }
  },
  {
   "id": "basel-names",
@@ -470,7 +557,28 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "SMA-0",
+     "s": "1-30 days"
+    },
+    {
+     "t": "SMA-1",
+     "s": "31-60"
+    },
+    {
+     "t": "SMA-2",
+     "s": "61-90"
+    },
+    {
+     "t": "NPA",
+     "s": "90+"
+    }
+   ]
+  }
  },
  {
   "id": "rbi-ecl-2026",
@@ -565,7 +673,24 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "bars",
+   "labels": [
+    "CET1",
+    "Tier 1",
+    "Total",
+    "+CCB"
+   ],
+   "values": [
+    5.5,
+    7,
+    9,
+    11.5
+   ],
+   "fmt": "{}%",
+   "note": "RBI minimums as % of RWA"
+  }
  },
  {
   "id": "rbi-digital-colending",
@@ -678,7 +803,24 @@
   "level": 1,
   "tags": [],
   "origin": "Claude",
-  "added": "2026-12-05"
+  "added": "2026-12-05",
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "90 DPD",
+     "s": "consecutive"
+    },
+    {
+     "t": "+ material",
+     "s": "€100 / 1%"
+    },
+    {
+     "t": "or UTP",
+     "s": "unlikely to pay"
+    }
+   ]
+  }
  },
  {
   "id": "uk-ss123",

@@ -138,7 +138,28 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/4_ifrs9_ecl/02_ecl.ipynb"
+  "notebook": "notebooks/4_ifrs9_ecl/02_ecl.ipynb",
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "Stage",
+     "s": "SICR rule"
+    },
+    {
+     "t": "PD curve",
+     "s": "× scenarios"
+    },
+    {
+     "t": "LGD, EAD",
+     "s": "paths"
+    },
+    {
+     "t": "ECL",
+     "s": "weighted"
+    }
+   ]
+  }
  },
  {
   "id": "b-validation",

@@ -1,0 +1,281 @@
+[
+ {
+  "term": "PD",
+  "aliases": [],
+  "def": "Probability of default: the chance a borrower defaults over a horizon, usually 12 months or the remaining life."
+ },
+ {
+  "term": "LGD",
+  "aliases": [],
+  "def": "Loss given default: the share of the exposure lost if the borrower defaults, after recoveries and costs, discounted."
+ },
+ {
+  "term": "EAD",
+  "aliases": [],
+  "def": "Exposure at default: how much is owed when default happens, including drawn-down undrawn limits."
+ },
+ {
+  "term": "EL",
+  "aliases": [
+   "expected loss"
+  ],
+  "def": "Expected loss = PD × LGD × EAD: the average loss you price and provide for."
+ },
+ {
+  "term": "ECL",
+  "aliases": [
+   "expected credit loss"
+  ],
+  "def": "IFRS 9's allowance: probability-weighted, discounted expected losses over 12 months (Stage 1) or lifetime (Stages 2 and 3)."
+ },
+ {
+  "term": "SICR",
+  "aliases": [
+   "significant increase in credit risk"
+  ],
+  "def": "The IFRS 9 trigger that moves a loan from Stage 1 to Stage 2, judged against credit risk at origination; 30 DPD is the backstop."
+ },
+ {
+  "term": "DPD",
+  "aliases": [
+   "days past due"
+  ],
+  "def": "How many days a payment is overdue. Freddie reports 30-day buckets: 00 current, 01 30-59, 02 60-89, 03 90-119."
+ },
+ {
+  "term": "MOB",
+  "aliases": [
+   "months on book"
+  ],
+  "def": "Loan age in months since the first payment."
+ },
+ {
+  "term": "UPB",
+  "aliases": [],
+  "def": "Unpaid principal balance."
+ },
+ {
+  "term": "LTV",
+  "aliases": [],
+  "def": "Loan-to-value: loan amount divided by property value. ELTV is Freddie's estimated current LTV."
+ },
+ {
+  "term": "DTI",
+  "aliases": [],
+  "def": "Debt-to-income: the borrower's monthly debt payments divided by monthly income, at origination."
+ },
+ {
+  "term": "WoE",
+  "aliases": [
+   "WOE",
+   "weight of evidence"
+  ],
+  "def": "ln(% of goods in a bin ÷ % of bads in a bin). Positive = safer than average under this sign convention."
+ },
+ {
+  "term": "IV",
+  "aliases": [
+   "information value"
+  ],
+  "def": "Σ (%good − %bad) × WoE across bins: how predictive a variable is. Under 0.02 useless; above 0.5 suspicious."
+ },
+ {
+  "term": "Gini",
+  "aliases": [
+   "accuracy ratio"
+  ],
+  "def": "2 × AUC − 1: how well a score ranks bads above goods. 0 = random, 100% = perfect."
+ },
+ {
+  "term": "AUC",
+  "aliases": [],
+  "def": "Area under the ROC curve: the chance a random bad scores riskier than a random good."
+ },
+ {
+  "term": "KS",
+  "aliases": [],
+  "def": "Kolmogorov–Smirnov: the largest gap between the cumulative score distributions of goods and bads."
+ },
+ {
+  "term": "PSI",
+  "aliases": [
+   "population stability index"
+  ],
+  "def": "Σ (%now − %dev) × ln(%now ÷ %dev) across bands: has the population shifted? Under 0.1 stable, above 0.25 investigate."
+ },
+ {
+  "term": "CSI",
+  "aliases": [],
+  "def": "Characteristic stability index: PSI computed for one input variable."
+ },
+ {
+  "term": "VIF",
+  "aliases": [],
+  "def": "Variance inflation factor = 1 ÷ (1 − R²) of one input regressed on the others; above 5 signals multicollinearity."
+ },
+ {
+  "term": "PIT",
+  "aliases": [
+   "point-in-time"
+  ],
+  "def": "A PD that moves with the economy now. IFRS 9 wants PIT."
+ },
+ {
+  "term": "TTC",
+  "aliases": [
+   "through-the-cycle"
+  ],
+  "def": "A PD reflecting long-run average conditions, stable across the cycle. Basel IRB leans TTC."
+ },
+ {
+  "term": "CCF",
+  "aliases": [
+   "credit conversion factor"
+  ],
+  "def": "Share of the undrawn limit expected to be drawn by default: EAD = drawn + CCF × undrawn."
+ },
+ {
+  "term": "RWA",
+  "aliases": [
+   "risk-weighted assets"
+  ],
+  "def": "Exposures multiplied by risk weights; minimum capital is a percentage of RWA."
+ },
+ {
+  "term": "IRB",
+  "aliases": [],
+  "def": "Internal ratings-based approach: banks' own PD (and for A-IRB, LGD and EAD) models feed Basel's capital formula."
+ },
+ {
+  "term": "CET1",
+  "aliases": [],
+  "def": "Common equity tier 1: the highest-quality capital, mainly ordinary shares and retained earnings."
+ },
+ {
+  "term": "CRAR",
+  "aliases": [],
+  "def": "Capital to risk-weighted assets ratio (India): RBI's minimum is 9% plus a 2.5% conservation buffer."
+ },
+ {
+  "term": "NPA",
+  "aliases": [],
+  "def": "Non-performing asset (India): interest or principal overdue more than 90 days under RBI's IRACP norms."
+ },
+ {
+  "term": "SMA",
+  "aliases": [
+   "special mention account"
+  ],
+  "def": "RBI's early-warning buckets: SMA-0 (1-30 days overdue), SMA-1 (31-60), SMA-2 (61-90)."
+ },
+ {
+  "term": "IRACP",
+  "aliases": [],
+  "def": "RBI's income recognition, asset classification and provisioning norms, being replaced by ECL-based provisioning from April 2027."
+ },
+ {
+  "term": "EIR",
+  "aliases": [
+   "effective interest rate"
+  ],
+  "def": "The rate that discounts a loan's contractual cash flows to its initial carrying amount; used to discount ECL."
+ },
+ {
+  "term": "POCI",
+  "aliases": [],
+  "def": "Purchased or originated credit-impaired: assets already impaired at recognition; only changes in lifetime ECL are booked."
+ },
+ {
+  "term": "PMA",
+  "aliases": [
+   "post-model adjustment",
+   "overlay"
+  ],
+  "def": "An amount booked on top of model ECL for risks the model can't capture, with documented reasons."
+ },
+ {
+  "term": "vintage",
+  "aliases": [
+   "vintages"
+  ],
+  "def": "The group of loans originated in the same period (here, the same quarter)."
+ },
+ {
+  "term": "roll rate",
+  "aliases": [
+   "roll rates"
+  ],
+  "def": "Share of accounts moving from one delinquency bucket to the next (or curing) from one month to the next."
+ },
+ {
+  "term": "cure",
+  "aliases": [
+   "cures",
+   "cured"
+  ],
+  "def": "A defaulted loan returning to performing; here, after 3 clean months in a row."
+ },
+ {
+  "term": "forbearance",
+  "aliases": [],
+  "def": "Temporary payment relief agreed with the borrower; in this project, missed payments under forbearance are not default."
+ },
+ {
+  "term": "REO",
+  "aliases": [],
+  "def": "Real-estate owned: the lender has taken the property (Freddie status RA = REO acquisition)."
+ },
+ {
+  "term": "stratified sampling",
+  "aliases": [
+   "stratified"
+  ],
+  "def": "Sampling a fixed share inside each group (here, each vintage quarter) so the sample's mix matches the population exactly."
+ },
+ {
+  "term": "out-of-time",
+  "aliases": [
+   "OOT"
+  ],
+  "def": "A test sample from a later period than the training data, never used for fitting."
+ },
+ {
+  "term": "censoring",
+  "aliases": [
+   "censored"
+  ],
+  "def": "When the outcome window isn't complete by the data's end date, so the loan's outcome is unknown."
+ },
+ {
+  "term": "Markov chain",
+  "aliases": [
+   "transition matrix"
+  ],
+  "def": "A matrix of month-to-month state moves; raising it to the power t forecasts states t months ahead."
+ },
+ {
+  "term": "master scale",
+  "aliases": [],
+  "def": "A bank-wide set of rating grades with fixed PD ranges, shared across models."
+ },
+ {
+  "term": "output floor",
+  "aliases": [],
+  "def": "Basel 3.1 rule: model RWA can't fall below 72.5% of standardised-approach RWA."
+ },
+ {
+  "term": "DuckDB",
+  "aliases": [],
+  "def": "An in-process analytical SQL database: one file, no server, fast on large tables."
+ },
+ {
+  "term": "Parquet",
+  "aliases": [],
+  "def": "A compressed, typed, columnar file format; reading a few columns reads only those columns."
+ },
+ {
+  "term": "T",
+  "aliases": [],
+  "def": "In the CRM Portfolio project: the reporting date, the last month in the data (June 2026)."
+ }
+]

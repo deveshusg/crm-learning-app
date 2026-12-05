@@ -2,20 +2,21 @@
 
 The daily update works through **Walkthroughs** first (one notebook per run), then adds 2 steps to an **Expert track**, then takes loose topics. Delete each line once done. Anyone can add lines anywhere.
 
-## Walkthroughs (deveshusg/CRM_Portfolio, in order)
-- notebooks/1_data/02_eda.ipynb
-- notebooks/2_portfolio_analysis/01_vintage.ipynb
-- notebooks/2_portfolio_analysis/02_roll_rates.ipynb
-- notebooks/3_model_development/01_origination_scorecard.ipynb
-- notebooks/3_model_development/02_pd_12m.ipynb
-- notebooks/3_model_development/03_pd_lifetime.ipynb
-- notebooks/3_model_development/04_scenarios.ipynb
-- notebooks/3_model_development/05_lgd.ipynb
-- notebooks/3_model_development/06_ead.ipynb
-- notebooks/4_ifrs9_ecl/01_staging.ipynb
-- notebooks/4_ifrs9_ecl/02_ecl.ipynb
-- notebooks/5_model_validation/01_scope_and_data.ipynb … 09_findings_and_rating.ipynb (one series per notebook)
-- notebooks/6_monitoring/01_monitoring.ipynb
+## Walkthroughs
+Notebooks 1.01-4.02 and 6.01 are done (generated from docs/WALKTHROUGH.md). Remaining, one per run, longform cell-by-cell cards:
+- notebooks/5_model_validation/01_scope_and_data.ipynb
+- notebooks/5_model_validation/02_origination_scorecard.ipynb
+- notebooks/5_model_validation/03_pd_12m.ipynb
+- notebooks/5_model_validation/04_pd_lifetime.ipynb
+- notebooks/5_model_validation/05_lgd.ipynb
+- notebooks/5_model_validation/06_ead.ipynb
+- notebooks/5_model_validation/07_staging_sicr.ipynb
+- notebooks/5_model_validation/08_ecl_and_scenarios.ipynb
+- notebooks/5_model_validation/09_findings_and_rating.ipynb
+
+## Checkpoint quizzes for CRM Portfolio notebooks
+Add 3-4 quiz questions (testing understanding, not recall) to the take-away card of each notebook series (pf-101-takeaway … pf-601-takeaway); then remove the line.
+- pf-101, pf-102, pf-201, pf-202, pf-301, pf-302, pf-303, pf-304, pf-305, pf-306, pf-401, pf-402, pf-601
 
 ## Expert tracks to build next (8-12 steps each)
 - IFRS 9 ECL, end to end (staging → lifetime PD → LGD/EAD → scenarios → ECL → movement analysis)

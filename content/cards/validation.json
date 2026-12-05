@@ -25,7 +25,44 @@
   "tags": [],
   "origin": "Claude",
   "added": "2026-12-05",
-  "notebook": "notebooks/5_model_validation/02_origination_scorecard.ipynb"
+  "notebook": "notebooks/5_model_validation/02_origination_scorecard.ipynb",
+  "viz": {
+   "type": "line",
+   "x": [
+    "0",
+    "20",
+    "40",
+    "60",
+    "80",
+    "100"
+   ],
+   "ylabel": "% of bads caught",
+   "note": "ROC: model vs random; the gap is what Gini measures",
+   "series": [
+    {
+     "name": "model",
+     "y": [
+      0,
+      55,
+      75,
+      87,
+      95,
+      100
+     ]
+    },
+    {
+     "name": "random",
+     "y": [
+      0,
+      20,
+      40,
+      60,
+      80,
+      100
+     ]
+    }
+   ]
+  }
  },
  {
   "id": "v-ks",
