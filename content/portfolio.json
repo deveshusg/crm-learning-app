@@ -102,7 +102,7 @@
     {
      "path": "notebooks/5_model_validation/01_scope_and_data.ipynb",
      "title": "5.01 Scope and data",
-     "series": null
+     "series": "pf-501"
     },
     {
      "path": "notebooks/5_model_validation/02_origination_scorecard.ipynb",

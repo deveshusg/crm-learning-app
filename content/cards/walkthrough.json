@@ -564,5 +564,664 @@
   "origin": "Claude",
   "added": "2026-12-05",
   "notebook": "notebooks/1_data/01_data_foundation.ipynb"
+ },
+ {
+  "id": "pf-501-intro",
+  "section": "walkthrough",
+  "topic": "5.01 Scope and data",
+  "title": "What 5.01 Scope and data is for",
+  "key": "Start here",
+  "summary": "First notebook of the independent validation. Before testing any model, the validator checks the data every model stands on: the model inventory, whether the 3% sample is fair, whether the windows match the design, whether defaults are counted correctly, and whether key fields are complete. Every number is recomputed with new queries; disagreement is a finding.",
+  "body": "**Question:** is the data every model stands on complete, correctly sampled and correctly labelled?\n\nThis is the first notebook of the **independent validation** (second line of defence). The validator did not build the models and\ndoes not reuse their code: every number below is recomputed from the raw monthly fields with new queries, then compared with\nwhat the build notebooks produced. Agreement is evidence; disagreement is a finding.\n\nScope:\n1. **Model inventory:** what is validated, where it lives, which windows it uses.\n2. **Raw-to-sample reconciliation:** the 3% loan sample against the full Freddie Mac files, by count and balance.\n3. **Windows:** re-derived from T and the design rules set in 1_data/01.\n4. **Default definition:** default months and defaulted loans recounted from the raw delinquency, zero-balance and relief fields.\n5. **Data quality:** completeness of the fields the models use.\n\n**Thresholds, fixed before the results** (credit risk MRM training deck, module 4, framework basis PRA SS1/23 and SR 26-02):\n\n| Test | Green | Amber | Red |\n| --- | --- | --- | --- |\n| data quality: share of key fields complete | 95% or more | 90% to 95% | below 90% |\n| sample share per quarter | inside the 95% binomial interval of 3% | outside 95%, inside 99.9% | outside 99.9% |\n| independent recount | exact match | - | any difference |\n\n> **Development run (2016 only).** This version reads the `_dev` databases built from 2016 vintages.\n\n**How to read this series.** One card per code cell, in notebook order. Each card quotes the markdown that introduces the cell, the code, what the output shows, and **Explained.**: why it is done this way and what a validator looks for. This is the first of nine validation notebooks; it tests the foundation all eight models stand on, so its findings apply to every model (`model = 'all'`).",
+  "quiz": [
+   {
+    "q": "What makes a validation 'independent' in this notebook?",
+    "o": [
+     "It runs on a different computer",
+     "Every number is recomputed from raw fields with new queries, not the builder's code",
+     "It uses a bigger sample",
+     "It is written after the model is in production"
+    ],
+    "a": 1,
+    "why": "Re-using the builder's code would repeat any bug. Writing new queries from the specification is what lets disagreement reveal errors."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "viz": {
+   "type": "flow",
+   "steps": [
+    {
+     "t": "Inventory",
+     "s": "8 models in scope"
+    },
+    {
+     "t": "Sample",
+     "s": "3% binomial test"
+    },
+    {
+     "t": "Windows",
+     "s": "re-derived from T"
+    },
+    {
+     "t": "Defaults",
+     "s": "independent recount"
+    },
+    {
+     "t": "Data quality",
+     "s": "≥95% complete"
+    },
+    {
+     "t": "Findings",
+     "s": "→ 5.09 rating"
+    }
+   ]
+  }
+ },
+ {
+  "id": "pf-501-c002",
+  "section": "walkthrough",
+  "topic": "Setup",
+  "title": "Chart style, same block in every notebook",
+  "key": "Cell 2",
+  "summary": "The shared chart style. A validator notes it only because identical boilerplate across build and validation notebooks is fine: what must differ is the logic, not the plotting.",
+  "body": "```python\n# Chart style for every notebook in this project: same block in every notebook\nimport matplotlib.pyplot as plt\n\nCOLORS = [\"#257de0\", \"#f47230\", \"#00b894\", \"#f2a600\", \"#ee7fac\", \"#008a17\", \"#6a4ce2\", \"#ec4647\"]  # fixed order, never reshuffled\nplt.rcParams.update({\n    \"figure.figsize\": (9, 5), \"figure.dpi\": 110,              # on-screen size in the notebook\n    \"savefig.dpi\": 300, \"savefig.bbox\": \"tight\",               # saved PNGs for README/STORY\n    \"font.family\": \"sans-serif\", \"font.sans-serif\": [\"Segoe UI\", \"DejaVu Sans\"], \"font.size\": 10,\n    \"axes.titlesize\": 12, \"axes.titleweight\": \"bold\", \"axes.titlelocation\": \"left\",\n    \"axes.labelsize\": 10, \"axes.labelcolor\": \"#666666\", \"text.color\": \"#191919\",\n    \"axes.edgecolor\": \"#c2c2c2\", \"axes.spines.top\": False, \"axes.spines.right\": False,\n    \"axes.grid\": True, \"axes.grid.axis\": \"y\", \"grid.color\": \"#e7e7e7\", \"grid.linewidth\": 0.8, \"axes.axisbelow\": True,\n    \"xtick.color\": \"#666666\", \"ytick.color\": \"#666666\",\n    \"lines.linewidth\": 2, \"lines.markersize\": 6, \"legend.frameon\": False,\n    \"axes.prop_cycle\": plt.cycler(color=COLORS),\n})\nSEQ_CMAP = \"Blues\"   # magnitude (heatmaps, transition matrices): one hue, light to dark\nDIV_CMAP = \"RdBu_r\"  # above/below a midpoint (e.g. predicted minus observed): blue-white-red\n```\n\n**Output.** No output: it only sets matplotlib defaults.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Copied unchanged into every notebook so all charts look alike. Independence in validation is about **numbers**, not style: reusing presentation code is fine, reusing the builder's query that produced a number is not.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Chart style for every notebook in this project: same block in every notebook\nimport matplotlib.pyplot as plt\n\nCOLORS = [\"#257de0\", \"#f47230\", \"#00b894\", \"#f2a600\", \"#ee7fac\", \"#008a17\", \"#6a4ce2\", \"#ec4647\"]  # fixed order, never reshuffled\nplt.rcParams.update({\n    \"figure.figsize\": (9, 5), \"figure.dpi\": 110,              # on-screen size in the notebook\n    \"savefig.dpi\": 300, \"savefig.bbox\": \"tight\",               # saved PNGs for README/STORY\n    \"font.family\": \"sans-serif\", \"font.sans-serif\": [\"Segoe UI\", \"DejaVu Sans\"], \"font.size\": 10,\n    \"axes.titlesize\": 12, \"axes.titleweight\": \"bold\", \"axes.titlelocation\": \"left\",\n    \"axes.labelsize\": 10, \"axes.labelcolor\": \"#666666\", \"text.color\": \"#191919\",\n    \"axes.edgecolor\": \"#c2c2c2\", \"axes.spines.top\": False, \"axes.spines.right\": False,\n    \"axes.grid\": True, \"axes.grid.axis\": \"y\", \"grid.color\": \"#e7e7e7\", \"grid.linewidth\": 0.8, \"axes.axisbelow\": True,\n    \"xtick.color\": \"#666666\", \"ytick.color\": \"#666666\",\n    \"lines.linewidth\": 2, \"lines.markersize\": 6, \"legend.frameon\": False,\n    \"axes.prop_cycle\": plt.cycler(color=COLORS),\n})\nSEQ_CMAP = \"Blues\"   # magnitude (heatmaps, transition matrices): one hue, light to dark\nDIV_CMAP = \"RdBu_r\"  # above/below a midpoint (e.g. predicted minus observed): blue-white-red"
+ },
+ {
+  "id": "pf-501-c004",
+  "section": "walkthrough",
+  "topic": "Setup",
+  "title": "Libraries for the validation",
+  "key": "Cell 4",
+  "summary": "duckdb for queries, pandas/numpy for tables, scipy.stats for the binomial bounds.",
+  "body": "> Libraries used in this notebook.\n\n```python\n# Libraries used in this notebook\nimport os\nimport time\nfrom pathlib import Path\n\nimport duckdb\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\nnotebook_start = time.time()  # used at the end to report the run time\n```\n\n**Output.** No output; `notebook_start` is used at the end to print the run time.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Note what is **not** imported: nothing from the build notebooks. `scipy.stats` is new here: the validator needs the binomial distribution for the sampling test in section 3, which the build never ran.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Libraries used in this notebook\nimport os\nimport time\nfrom pathlib import Path\n\nimport duckdb\nimport numpy as np\nimport pandas as pd\nfrom scipy import stats\n\nnotebook_start = time.time()  # used at the end to report the run time"
+ },
+ {
+  "id": "pf-501-c006",
+  "section": "walkthrough",
+  "topic": "Settings",
+  "title": "Settings: inputs, thresholds and the default rule",
+  "key": "Cell 6",
+  "summary": "Paths, the green/amber/red thresholds, and the two default-definition constants (3+ payments past due; loss zero-balance codes). Empty `findings` and `check_results` lists collect everything that follows.",
+  "body": "> Settings.\n\n```python\n# Settings: inputs, outputs and thresholds\nPROJECT = Path(r\"E:\\Repos\\CRM Portfolio\")\nDB_FOLDER = PROJECT / \"data/db\"\n\n# TEMPORARY \"_dev\" names: development run on 2016 only; the full run drops \"_dev\"\nSOURCE_DB = DB_FOLDER / \"data_foundation_dev.duckdb\"\nDB_FILE = DB_FOLDER / \"val_scope_and_data_dev.duckdb\"\nTMP_DB_FILE = DB_FOLDER / \"val_scope_and_data_dev.tmp.duckdb\"\nOUTPUT_FOLDER = PROJECT / \"data/outputs/val_scope_and_data_dev\"\n\nQUALITY_GREEN, QUALITY_RED = 0.95, 0.90   # share of key fields complete (MRM training deck, module 4)\nCONF_AMBER, CONF_RED = 0.95, 0.999        # calibration-type tests: outside 95% = amber, outside 99.9% = red\nDEFAULT_DPD = 3                           # design rule: 3 or more payments past due (90+ days) is a default\nLOSS_CODES = [\"02\", \"03\", \"09\", \"15\"]     # zero-balance codes that are defaults (design rule)\n\nOUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)\nfindings = []       # every finding: id, model, area, finding, evidence, severity, action\ncheck_results = []  # notebook checks: check, expected, actual, passed\n```\n\n**Output.** No output. Two empty lists are created: `findings` (id, model, area, finding, evidence, severity, action) and `check_results`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Thresholds are typed in **before** any result is computed. That is the point: a validator who sets the bar after seeing the number can always make the number pass. `DEFAULT_DPD = 3` means 3 or more monthly payments missed, which is the 90 days past due backstop that IFRS 9 (B5.5.37) and the Basel/CRR definition of default both use. The `findings` list has a fixed shape so that 5.09 can stack the findings from every validation notebook into one register.",
+  "quiz": [
+   {
+    "q": "Why are the green/amber/red thresholds set in the Settings cell rather than after the results?",
+    "o": [
+     "To make the notebook run faster",
+     "So the pass mark cannot be tuned to the result once it is seen",
+     "Because DuckDB needs them before attaching",
+     "Because pandas cannot change constants later"
+    ],
+    "a": 1,
+    "why": "Pre-committing the test and the bar is what makes a pass meaningful; it is a core expectation of independent validation."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Settings: inputs, outputs and thresholds\nPROJECT = Path(r\"E:\\Repos\\CRM Portfolio\")\nDB_FOLDER = PROJECT / \"data/db\"\n\n# TEMPORARY \"_dev\" names: development run on 2016 only; the full run drops \"_dev\"\nSOURCE_DB = DB_FOLDER / \"data_foundation_dev.duckdb\"\nDB_FILE = DB_FOLDER / \"val_scope_and_data_dev.duckdb\"\nTMP_DB_FILE = DB_FOLDER / \"val_scope_and_data_dev.tmp.duckdb\"\nOUTPUT_FOLDER = PROJECT / \"data/outputs/val_scope_and_data_dev\"\n\nQUALITY_GREEN, QUALITY_RED = 0.95, 0.90   # share of key fields complete (MRM training deck, module 4)\nCONF_AMBER, CONF_RED = 0.95, 0.999        # calibration-type tests: outside 95% = amber, outside 99.9% = red\nDEFAULT_DPD = 3                           # design rule: 3 or more payments past due (90+ days) is a default\nLOSS_CODES = [\"02\", \"03\", \"09\", \"15\"]     # zero-balance codes that are defaults (design rule)\n\nOUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)\nfindings = []       # every finding: id, model, area, finding, evidence, severity, action\ncheck_results = []  # notebook checks: check, expected, actual, passed"
+ },
+ {
+  "id": "pf-501-c008",
+  "section": "walkthrough",
+  "topic": "1. Open the data",
+  "title": "Attach the data foundation read-only",
+  "key": "Cell 8",
+  "summary": "A fresh temporary database, the build's data foundation attached READ_ONLY, and T and the sample percentage read from the build's run_info.",
+  "body": "> ## 1. Open the data\n\n```python\n# Open a fresh temporary database and attach the data foundation read-only\nif TMP_DB_FILE.exists():\n    TMP_DB_FILE.unlink()\ncon = duckdb.connect(str(TMP_DB_FILE))\ncon.execute(\"SET memory_limit = '8GB'\").fetchall()\ncon.execute(f\"ATTACH '{SOURCE_DB}' AS source (READ_ONLY)\").fetchall()\n\nrun_info = con.sql(\"SELECT * FROM source.run_info\").df()\nT = pd.Timestamp(run_info[\"t_month\"].iloc[0])\nSAMPLE_PCT = int(run_info[\"sample_pct\"].iloc[0])\nprint(f\"T = {T:%Y-%m}; sample {SAMPLE_PCT}% of loans\")\n```\n\n**Output.** One printed line: `T = YYYY-MM; sample 3% of loans`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** `READ_ONLY` guarantees the validation cannot change the data it is judging. Writing into a `.tmp.duckdb` file first (renamed only at the end, if every check passes) means a failed run never leaves a half-written database behind. T and the sample percentage are **read**, not retyped: if the build changes T, the validation follows automatically instead of silently testing the wrong cut.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Open a fresh temporary database and attach the data foundation read-only\nif TMP_DB_FILE.exists():\n    TMP_DB_FILE.unlink()\ncon = duckdb.connect(str(TMP_DB_FILE))\ncon.execute(\"SET memory_limit = '8GB'\").fetchall()\ncon.execute(f\"ATTACH '{SOURCE_DB}' AS source (READ_ONLY)\").fetchall()\n\nrun_info = con.sql(\"SELECT * FROM source.run_info\").df()\nT = pd.Timestamp(run_info[\"t_month\"].iloc[0])\nSAMPLE_PCT = int(run_info[\"sample_pct\"].iloc[0])\nprint(f\"T = {T:%Y-%m}; sample {SAMPLE_PCT}% of loans\")"
+ },
+ {
+  "id": "pf-501-c010",
+  "section": "walkthrough",
+  "topic": "2. Model inventory",
+  "title": "Model inventory: what is in scope",
+  "key": "Cell 10",
+  "summary": "One row per model: the notebook that builds it, its database, the window it uses and its purpose, with the development and test windows joined in from the build's `windows` table.",
+  "body": "> **Model inventory.** Every model in scope, the notebook that builds it, the database it writes and its development and test windows.\n\n```python\n# Inventory: one row per model, windows read from the data foundation\ninventory = pd.DataFrame([\n    [\"origination scorecard\", \"3_model_development/01\", \"scorecard\", \"scorecard\", \"PD of a new loan over its first 24 months\"],\n    [\"12-month PD\", \"3_model_development/02\", \"pd_12m\", \"pd_12m\", \"point-in-time PD for stage 1 ECL and SICR\"],\n    [\"lifetime PD\", \"3_model_development/03\", \"pd_lifetime\", \"lifetime\", \"PD term structure for stage 2 ECL\"],\n    [\"macro scenarios\", \"3_model_development/04\", \"scenarios\", \"lifetime\", \"forward-looking PD multipliers and weights\"],\n    [\"LGD\", \"3_model_development/05\", \"lgd\", \"lgd\", \"loss given default, cures included\"],\n    [\"EAD\", \"3_model_development/06\", \"ead\", \"lifetime\", \"balance at default\"],\n    [\"staging (SICR)\", \"4_ifrs9_ecl/01\", \"staging\", \"ecl\", \"stage 1/2/3 allocation\"],\n    [\"ECL\", \"4_ifrs9_ecl/02\", \"ecl\", \"ecl\", \"probability-weighted allowance\"],\n], columns=[\"model\", \"notebook\", \"database\", \"window\", \"purpose\"])\nwindows = con.sql(\"SELECT model AS window, role, start_month, end_month FROM source.windows\").df()\nwindow_text = windows.assign(text=windows[\"role\"] + \" \" + windows[\"start_month\"].dt.strftime(\"%Y-%m\") + \" to \" + windows[\"end_month\"].dt.strftime(\"%Y-%m\"))\ninventory = inventory.merge(window_text.groupby(\"window\")[\"text\"].agg(\"; \".join).rename(\"windows\").reset_index(), on=\"window\", how=\"left\")\ninventory\n```\n\n**Output.** An 8-row table: origination scorecard, 12-month PD, lifetime PD, macro scenarios, LGD, EAD, staging (SICR) and ECL, each with its windows as text, for example `train 2017-03 to 2021-06; test 2023-03 to ...` for the 12-month PD.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Every validation starts by stating its scope. Supervisors expect a **model inventory** (PRA SS1/23 Principle 1 asks firms to keep one), and a validation report must say which models it covers. Scenarios and EAD share the `lifetime` window and staging and ECL share `ecl`, which is why the merge is on `window` not on model name. `groupby(...).agg('; '.join)` folds the train/test/excluded rows into one readable cell.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Inventory: one row per model, windows read from the data foundation\ninventory = pd.DataFrame([\n    [\"origination scorecard\", \"3_model_development/01\", \"scorecard\", \"scorecard\", \"PD of a new loan over its first 24 months\"],\n    [\"12-month PD\", \"3_model_development/02\", \"pd_12m\", \"pd_12m\", \"point-in-time PD for stage 1 ECL and SICR\"],\n    [\"lifetime PD\", \"3_model_development/03\", \"pd_lifetime\", \"lifetime\", \"PD term structure for stage 2 ECL\"],\n    [\"macro scenarios\", \"3_model_development/04\", \"scenarios\", \"lifetime\", \"forward-looking PD multipliers and weights\"],\n    [\"LGD\", \"3_model_development/05\", \"lgd\", \"lgd\", \"loss given default, cures included\"],\n    [\"EAD\", \"3_model_development/06\", \"ead\", \"lifetime\", \"balance at default\"],\n    [\"staging (SICR)\", \"4_ifrs9_ecl/01\", \"staging\", \"ecl\", \"stage 1/2/3 allocation\"],\n    [\"ECL\", \"4_ifrs9_ecl/02\", \"ecl\", \"ecl\", \"probability-weighted allowance\"],\n], columns=[\"model\", \"notebook\", \"database\", \"window\", \"purpose\"])\nwindows = con.sql(\"SELECT model AS window, role, start_month, end_month FROM source.windows\").df()\nwindow_text = windows.assign(text=windows[\"role\"] + \" \" + windows[\"start_month\"].dt.strftime(\"%Y-%m\") + \" to \" + windows[\"end_month\"].dt.strftime(\"%Y-%m\"))\ninventory = inventory.merge(window_text.groupby(\"window\")[\"text\"].agg(\"; \".join).rename(\"windows\").reset_index(), on=\"window\", how=\"left\")\ninventory"
+ },
+ {
+  "id": "pf-501-c012",
+  "section": "walkthrough",
+  "topic": "3. Raw-to-sample reconciliation",
+  "title": "Sample share per quarter against a binomial band",
+  "key": "Cell 12",
+  "summary": "Each origination quarter should hold 3% of its loans, give or take binomial noise. The cell computes the loan and balance share and a 95% and 99.9% band from scipy's binomial quantiles, then colours each quarter.",
+  "body": "> The data foundation keeps every loan whose hashed loan number falls in a 3% bucket. If the sampling works, each quarter's sample holds 3% of its loans, give or take binomial noise. Amber outside the central 95%, red outside the central 99.9%.\n\n```python\n# Sample share per origination quarter, with binomial acceptance bounds\ntotals = con.sql(\"SELECT * FROM source.raw_quarter_totals ORDER BY orig_quarter\").df()\np = SAMPLE_PCT / 100\ntotals[\"loan_share\"] = totals[\"sample_loans\"] / totals[\"raw_loans\"]\ntotals[\"balance_share\"] = totals[\"sample_orig_upb\"] / totals[\"raw_orig_upb\"]\ntotals[\"low_95\"] = stats.binom.ppf((1 - CONF_AMBER) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ntotals[\"high_95\"] = stats.binom.ppf(1 - (1 - CONF_AMBER) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ntotals[\"low_999\"] = stats.binom.ppf((1 - CONF_RED) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ntotals[\"high_999\"] = stats.binom.ppf(1 - (1 - CONF_RED) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ninside_95 = totals[\"loan_share\"].between(totals[\"low_95\"], totals[\"high_95\"])\ninside_999 = totals[\"loan_share\"].between(totals[\"low_999\"], totals[\"high_999\"])\ntotals[\"light\"] = np.select([inside_95, inside_999], [\"green\", \"amber\"], default=\"red\")\ntotals[[\"orig_quarter\", \"raw_loans\", \"sample_loans\", \"loan_share\", \"balance_share\", \"light\"]].round(5)\n```\n\n**Output.** One row per origination quarter: raw loans, sampled loans, loan share, balance share and a light.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** **Worked numbers (illustrative).** With 200,000 loans in a quarter and p = 3%, the standard deviation of the share is √(0.03 × 0.97 / 200,000) ≈ 0.038 percentage points, so the 95% band is about 2.93% to 3.07%. A quarter at 3.10% would be amber. `binom.ppf` returns whole loan counts, so the band is slightly wider than the normal approximation; dividing by `raw_loans` turns counts into shares. Why test it at all: a hash sample is deterministic, not random. If the hash interacts with how loan numbers are assigned (for example by seller or by month), whole segments could be over- or under-sampled. The binomial test is the check that the hash behaves like a fair coin. Note the **balance** share is only reported, not tested: a validator would add a check if large loans were suspected of being under-sampled.",
+  "quiz": [
+   {
+    "q": "A quarter has 200,000 raw loans and the sample is 3%. Roughly what is the 95% band for the sample share?",
+    "o": [
+     "2.0% to 4.0%",
+     "2.93% to 3.07%",
+     "2.997% to 3.003%",
+     "Exactly 3.00%"
+    ],
+    "a": 1,
+    "why": "SD = √(0.03×0.97/200,000) ≈ 0.038 pp; ±1.96 SD ≈ ±0.075 pp around 3%."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Sample share per origination quarter, with binomial acceptance bounds\ntotals = con.sql(\"SELECT * FROM source.raw_quarter_totals ORDER BY orig_quarter\").df()\np = SAMPLE_PCT / 100\ntotals[\"loan_share\"] = totals[\"sample_loans\"] / totals[\"raw_loans\"]\ntotals[\"balance_share\"] = totals[\"sample_orig_upb\"] / totals[\"raw_orig_upb\"]\ntotals[\"low_95\"] = stats.binom.ppf((1 - CONF_AMBER) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ntotals[\"high_95\"] = stats.binom.ppf(1 - (1 - CONF_AMBER) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ntotals[\"low_999\"] = stats.binom.ppf((1 - CONF_RED) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ntotals[\"high_999\"] = stats.binom.ppf(1 - (1 - CONF_RED) / 2, totals[\"raw_loans\"], p) / totals[\"raw_loans\"]\ninside_95 = totals[\"loan_share\"].between(totals[\"low_95\"], totals[\"high_95\"])\ninside_999 = totals[\"loan_share\"].between(totals[\"low_999\"], totals[\"high_999\"])\ntotals[\"light\"] = np.select([inside_95, inside_999], [\"green\", \"amber\"], default=\"red\")\ntotals[[\"orig_quarter\", \"raw_loans\", \"sample_loans\", \"loan_share\", \"balance_share\", \"light\"]].round(5)"
+ },
+ {
+  "id": "pf-501-c014",
+  "section": "walkthrough",
+  "topic": "3. Raw-to-sample reconciliation",
+  "title": "Chart: sample share with the 95% band",
+  "key": "Cell 14",
+  "summary": "Loan share (solid) and balance share (dashed) per quarter over a shaded 95% binomial band, with a grey line at 3%. The title states how many quarters sit inside the band.",
+  "body": "> Chart: sample share of loans and balance per quarter, with the 95% binomial band.\n\n```python\n# Chart: sample share of loans and balance per quarter, with the 95% binomial band\nfig, ax = plt.subplots(figsize=(11, 4.5))\npositions = np.arange(len(totals))\nax.fill_between(positions, totals[\"low_95\"] * 100, totals[\"high_95\"] * 100, color=COLORS[0], alpha=0.15, linewidth=0, label=\"95% binomial band\")\nax.plot(positions, totals[\"loan_share\"] * 100, \"o-\", color=COLORS[0], markersize=4, label=\"share of loans\")\nax.plot(positions, totals[\"balance_share\"] * 100, \"s--\", color=COLORS[1], markersize=4, label=\"share of original balance\")\nax.axhline(SAMPLE_PCT, color=\"#666666\", linewidth=1)\nstep = max(1, len(totals) // 14)\nax.set_xticks(positions[::step], totals[\"orig_quarter\"].iloc[::step], rotation=45, ha=\"right\")\nax.set_xlabel(\"Origination quarter\")\nax.set_ylabel(\"Sample share of the raw file (%)\")\nax.set_title(f\"{int(inside_95.sum())} of {len(totals)} quarters inside the 95% band; balance share {totals['balance_share'].min():.2%} to {totals['balance_share'].max():.2%}\")\nax.legend()\nfig.savefig(OUTPUT_FOLDER / \"sample_reconciliation.png\")\nplt.show()\n```\n\n**Output.** A line chart saved as `sample_reconciliation.png`. A healthy result: the solid line wanders inside the band; the dashed balance line stays close to it.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** The band narrows where quarters are large (more loans, less noise) and widens for small quarters, so the same 0.05 pp deviation can be green in one quarter and amber in another. Putting the count of in-band quarters in the title means the chart carries its own conclusion into the report. `step = len // 14` thins the x labels so 40+ quarters stay readable.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Chart: sample share of loans and balance per quarter, with the 95% binomial band\nfig, ax = plt.subplots(figsize=(11, 4.5))\npositions = np.arange(len(totals))\nax.fill_between(positions, totals[\"low_95\"] * 100, totals[\"high_95\"] * 100, color=COLORS[0], alpha=0.15, linewidth=0, label=\"95% binomial band\")\nax.plot(positions, totals[\"loan_share\"] * 100, \"o-\", color=COLORS[0], markersize=4, label=\"share of loans\")\nax.plot(positions, totals[\"balance_share\"] * 100, \"s--\", color=COLORS[1], markersize=4, label=\"share of original balance\")\nax.axhline(SAMPLE_PCT, color=\"#666666\", linewidth=1)\nstep = max(1, len(totals) // 14)\nax.set_xticks(positions[::step], totals[\"orig_quarter\"].iloc[::step], rotation=45, ha=\"right\")\nax.set_xlabel(\"Origination quarter\")\nax.set_ylabel(\"Sample share of the raw file (%)\")\nax.set_title(f\"{int(inside_95.sum())} of {len(totals)} quarters inside the 95% band; balance share {totals['balance_share'].min():.2%} to {totals['balance_share'].max():.2%}\")\nax.legend()\nfig.savefig(OUTPUT_FOLDER / \"sample_reconciliation.png\")\nplt.show()"
+ },
+ {
+  "id": "pf-501-c016",
+  "section": "walkthrough",
+  "topic": "3. Raw-to-sample reconciliation",
+  "title": "Findings from the reconciliation",
+  "key": "Cell 16",
+  "summary": "Every non-green quarter becomes a finding with its evidence: low severity if amber, medium if red. The largest gap between balance share and loan share is printed.",
+  "body": "> Findings from the reconciliation. *(After the cell:)* A 1 in 20 amber is expected by chance alone when many quarters are tested; only red quarters, or ambers clustered in time, point at a sampling problem.\n\n```python\n# Findings from the reconciliation\nfor row in totals[totals[\"light\"] != \"green\"].itertuples():\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"sampling\", f\"Quarter {row.orig_quarter} sample share {row.loan_share:.3%} outside the 95% band\",\n                     f\"{row.sample_loans:,} of {row.raw_loans:,} loans; band {row.low_95:.3%}-{row.high_95:.3%}\",\n                     \"medium\" if row.light == \"red\" else \"low\", \"Check the sampling hash for that quarter\"])\nbalance_gap = (totals[\"balance_share\"] - totals[\"loan_share\"]).abs().max()\nprint(f\"Quarters not green: {int((totals['light'] != 'green').sum())}; largest gap between balance and loan share: {balance_gap:.3%}\")\n```\n\n**Output.** A line such as `Quarters not green: 2; largest gap between balance and loan share: 0.04%`, and any new rows in `findings`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** This is the **multiple testing** point. With 42 quarters each tested at 95%, about 42 × 0.05 ≈ 2 ambers are expected even if the sampling is perfect; the chance of at least one red at 99.9% is 1 − 0.999^42 ≈ 4%. That is why amber is only *low* severity and why the markdown asks the reader to look for clusters in time rather than count ambers. Finding ids are built as `D-01`, `D-02`… from the list length, so they stay unique however many findings are added.",
+  "quiz": [
+   {
+    "q": "42 quarters are each tested at the 95% level and the sampling is perfect. How many amber quarters should you expect?",
+    "o": [
+     "0",
+     "About 2",
+     "About 5",
+     "About 21"
+    ],
+    "a": 1,
+    "why": "Each quarter has a 5% chance of falling outside the 95% band by luck: 42 × 0.05 ≈ 2.1."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Findings from the reconciliation\nfor row in totals[totals[\"light\"] != \"green\"].itertuples():\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"sampling\", f\"Quarter {row.orig_quarter} sample share {row.loan_share:.3%} outside the 95% band\",\n                     f\"{row.sample_loans:,} of {row.raw_loans:,} loans; band {row.low_95:.3%}-{row.high_95:.3%}\",\n                     \"medium\" if row.light == \"red\" else \"low\", \"Check the sampling hash for that quarter\"])\nbalance_gap = (totals[\"balance_share\"] - totals[\"loan_share\"]).abs().max()\nprint(f\"Quarters not green: {int((totals['light'] != 'green').sum())}; largest gap between balance and loan share: {balance_gap:.3%}\")"
+ },
+ {
+  "id": "pf-501-c019",
+  "section": "walkthrough",
+  "topic": "4. Windows",
+  "title": "Re-derive every window from T and compare",
+  "key": "Cell 19",
+  "summary": "The validator writes the expected train, test and excluded windows for each model straight from the design rules and T, then outer-joins them with the `windows` table the build saved and flags any row that differs.",
+  "body": "> ## 4. Windows. Each window re-derived from T and the design rules, then compared with the `windows` table the build used.\n\n```python\n# Expected windows from T (design rules), compared with the saved table\nmonth = pd.DateOffset(months=1)\nexpected_windows = pd.DataFrame([\n    [\"scorecard\", \"train\", \"2016-01-01\", \"2019-12-01\"], [\"scorecard\", \"excluded\", \"2020-01-01\", \"2021-12-01\"],\n    [\"scorecard\", \"test\", \"2022-01-01\", f\"{T - 24 * month:%Y-%m-%d}\"],\n    [\"pd_12m\", \"train\", \"2017-03-01\", \"2021-06-01\"], [\"pd_12m\", \"test\", \"2023-03-01\", f\"{T - 12 * month:%Y-%m-%d}\"],\n    [\"lifetime\", \"train\", \"2016-01-01\", \"2022-12-01\"], [\"lifetime\", \"test\", \"2023-01-01\", f\"{T:%Y-%m-%d}\"],\n    [\"lgd\", \"train\", \"2016-01-01\", \"2022-12-01\"], [\"lgd\", \"test\", \"2023-01-01\", f\"{T - 3 * month:%Y-%m-%d}\"],\n    [\"lgd\", \"excluded\", f\"{T - 2 * month:%Y-%m-%d}\", f\"{T:%Y-%m-%d}\"],\n    [\"ecl\", \"train\", f\"{T - month:%Y-%m-%d}\", f\"{T - month:%Y-%m-%d}\"], [\"ecl\", \"test\", f\"{T:%Y-%m-%d}\", f\"{T:%Y-%m-%d}\"],\n], columns=[\"model\", \"role\", \"expected_start\", \"expected_end\"])\nsaved = con.sql(\"SELECT model, role, start_month, end_month FROM source.windows\").df()\nwindow_check = expected_windows.merge(saved, on=[\"model\", \"role\"], how=\"outer\")\nwindow_check[\"match\"] = (pd.to_datetime(window_check[\"expected_start\"]) == window_check[\"start_month\"]) & (pd.to_datetime(window_check[\"expected_end\"]) == window_check[\"end_month\"])\nwindow_check\n```\n\n**Output.** A table with expected and saved start/end per model and role, and a `match` column.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** The test windows end where the outcome needs room to be observed: scorecard test ends **T − 24 months** (a 24-month bad definition), 12-month PD test ends **T − 12**, LGD test ends **T − 3** with the last two months excluded (a default that recent has no recovery history yet). ECL uses the book at T − 1 and T. The `how='outer'` join is the important detail: a window that exists in the build but not in the rules (or the reverse) comes through with NaN on one side, so `match` is False and it becomes a finding. An inner join would silently drop it. This is a check of **design implementation**: the build could use the right method on the wrong months.",
+  "quiz": [
+   {
+    "q": "Why does the 12-month PD test window end at T − 12 months rather than at T?",
+    "o": [
+     "To save memory",
+     "Because snapshots after T − 12 do not yet have a full 12 months of outcome",
+     "Because IFRS 9 forbids recent data",
+     "Because the scorecard uses T − 24"
+    ],
+    "a": 1,
+    "why": "The label is default in the next 12 months; a snapshot dated after T − 12 cannot be fully observed."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Expected windows from T (design rules), compared with the saved table\nmonth = pd.DateOffset(months=1)\nexpected_windows = pd.DataFrame([\n    [\"scorecard\", \"train\", \"2016-01-01\", \"2019-12-01\"], [\"scorecard\", \"excluded\", \"2020-01-01\", \"2021-12-01\"],\n    [\"scorecard\", \"test\", \"2022-01-01\", f\"{T - 24 * month:%Y-%m-%d}\"],\n    [\"pd_12m\", \"train\", \"2017-03-01\", \"2021-06-01\"], [\"pd_12m\", \"test\", \"2023-03-01\", f\"{T - 12 * month:%Y-%m-%d}\"],\n    [\"lifetime\", \"train\", \"2016-01-01\", \"2022-12-01\"], [\"lifetime\", \"test\", \"2023-01-01\", f\"{T:%Y-%m-%d}\"],\n    [\"lgd\", \"train\", \"2016-01-01\", \"2022-12-01\"], [\"lgd\", \"test\", \"2023-01-01\", f\"{T - 3 * month:%Y-%m-%d}\"],\n    [\"lgd\", \"excluded\", f\"{T - 2 * month:%Y-%m-%d}\", f\"{T:%Y-%m-%d}\"],\n    [\"ecl\", \"train\", f\"{T - month:%Y-%m-%d}\", f\"{T - month:%Y-%m-%d}\"], [\"ecl\", \"test\", f\"{T:%Y-%m-%d}\", f\"{T:%Y-%m-%d}\"],\n], columns=[\"model\", \"role\", \"expected_start\", \"expected_end\"])\nsaved = con.sql(\"SELECT model, role, start_month, end_month FROM source.windows\").df()\nwindow_check = expected_windows.merge(saved, on=[\"model\", \"role\"], how=\"outer\")\nwindow_check[\"match\"] = (pd.to_datetime(window_check[\"expected_start\"]) == window_check[\"start_month\"]) & (pd.to_datetime(window_check[\"expected_end\"]) == window_check[\"end_month\"])\nwindow_check"
+ },
+ {
+  "id": "pf-501-c021",
+  "section": "walkthrough",
+  "topic": "4. Windows",
+  "title": "Findings from the window comparison",
+  "key": "Cell 21",
+  "summary": "Any window that differs from the design rules becomes a high-severity finding, because every number downstream was computed on it.",
+  "body": "> Findings from the window comparison.\n\n```python\n# Findings from the window comparison\nfor row in window_check[~window_check[\"match\"]].itertuples():\n    findings.append([f\"D-{len(findings) + 1:02d}\", row.model, \"windows\", f\"{row.model} {row.role} window differs from the design rules\",\n                     f\"expected {row.expected_start} to {row.expected_end}, saved {row.start_month} to {row.end_month}\", \"high\", \"Correct the window in 1_data/01\"])\nprint(f\"Windows matching the design rules: {int(window_check['match'].sum())} of {len(window_check)}\")\n```\n\n**Output.** `Windows matching the design rules: 12 of 12` when all is well.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Severity is **high**, not medium: a wrong window does not weaken one test, it changes the data under every metric of that model. The action names the place to fix it (`1_data/01`), which is what a good finding does: it says what, where and who.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Findings from the window comparison\nfor row in window_check[~window_check[\"match\"]].itertuples():\n    findings.append([f\"D-{len(findings) + 1:02d}\", row.model, \"windows\", f\"{row.model} {row.role} window differs from the design rules\",\n                     f\"expected {row.expected_start} to {row.expected_end}, saved {row.start_month} to {row.end_month}\", \"high\", \"Correct the window in 1_data/01\"])\nprint(f\"Windows matching the design rules: {int(window_check['match'].sum())} of {len(window_check)}\")"
+ },
+ {
+  "id": "pf-501-c023",
+  "section": "walkthrough",
+  "topic": "5. Independent recount of defaults",
+  "title": "Default months recounted from the raw fields",
+  "key": "Cell 23",
+  "summary": "A new query applies the default definition directly to the raw monthly fields: 3+ payments past due or REO acquisition, or a loss zero-balance code, except that relief-plan months are not defaults unless the loan exits with a loss.",
+  "body": "> A month is a **default month** if the loan is 3+ payments past due, or in REO acquisition (`RA`), or leaves with zero-balance code 02, 03, 09 or 15; except that a month in a **relief plan** (borrower assistance F, R or T, or disaster delinquency Y) is never a default month unless it is a zero-balance default.\n\n```python\n# Default months recounted from the raw fields\ncon.sql(f'''\n    CREATE TEMP TABLE recount AS\n    SELECT loan_id, period_month,\n           coalesce(zero_balance_code IN {tuple(LOSS_CODES)}, false) AS zero_balance_default,\n           (borrower_assistance_plan IN ('F', 'R', 'T') OR delinquency_due_to_disaster = 'Y') AS relief,\n           (delinquency_status = 'RA' OR try_cast(delinquency_status AS INTEGER) >= {DEFAULT_DPD}) AS seriously_late\n    FROM source.loan_months\n''')\ncon.sql('''\n    CREATE TEMP TABLE recount_flags AS\n    SELECT loan_id, period_month, zero_balance_default OR (seriously_late AND NOT coalesce(relief, false)) AS default_recount\n    FROM recount\n''')\ncon.sql(\"SELECT default_recount, count(*) AS months FROM recount_flags GROUP BY 1 ORDER BY 1\").df()\n```\n\n**Output.** A two-row table: number of loan-months with `default_recount` false and true.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** This is the heart of an **independent recount**: the validator writes the rule from the specification, not from the builder's code, so a coding slip in the build shows up as a difference. Syntax to note: `try_cast(delinquency_status AS INTEGER)` turns '3' into 3 but 'RA' into NULL instead of crashing; `coalesce(..., false)` stops a NULL from spreading through `AND`/`OR` (SQL three-valued logic: `true AND NULL` is NULL, not false). `{tuple(LOSS_CODES)}` renders as `('02', '03', '09', '15')`; with a single code it would render `('02',)` and break the SQL. **Challenge a validator would raise:** treating relief months as never in default is a design choice. Under the EBA Guidelines on the definition of default, a distressed restructuring that reduces the obligation's value by more than 1% is an unlikeliness-to-pay default, and COVID forbearance is why 3.02 under-predicts defaults out of time. The recount confirms the rule was *implemented* as designed; whether the rule is *appropriate* belongs in the conceptual soundness review.",
+  "quiz": [
+   {
+    "q": "In SQL, what does `seriously_late AND NOT relief` return when relief is NULL and seriously_late is true?",
+    "o": [
+     "true",
+     "false",
+     "NULL",
+     "An error"
+    ],
+    "a": 2,
+    "why": "NOT NULL is NULL and true AND NULL is NULL. That is why the notebook wraps relief in coalesce(relief, false)."
+   },
+   {
+    "q": "The recount matches the build exactly. What has the validator shown?",
+    "o": [
+     "The default definition is appropriate for IFRS 9",
+     "The build implemented the stated rule correctly",
+     "The PD model is calibrated",
+     "Cures are correct"
+    ],
+    "a": 1,
+    "why": "A recount tests implementation against the specification. Appropriateness of the rule is a separate, conceptual question."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Default months recounted from the raw fields\ncon.sql(f'''\n    CREATE TEMP TABLE recount AS\n    SELECT loan_id, period_month,\n           coalesce(zero_balance_code IN {tuple(LOSS_CODES)}, false) AS zero_balance_default,\n           (borrower_assistance_plan IN ('F', 'R', 'T') OR delinquency_due_to_disaster = 'Y') AS relief,\n           (delinquency_status = 'RA' OR try_cast(delinquency_status AS INTEGER) >= {DEFAULT_DPD}) AS seriously_late\n    FROM source.loan_months\n''')\ncon.sql('''\n    CREATE TEMP TABLE recount_flags AS\n    SELECT loan_id, period_month, zero_balance_default OR (seriously_late AND NOT coalesce(relief, false)) AS default_recount\n    FROM recount\n''')\ncon.sql(\"SELECT default_recount, count(*) AS months FROM recount_flags GROUP BY 1 ORDER BY 1\").df()"
+ },
+ {
+  "id": "pf-501-c025",
+  "section": "walkthrough",
+  "topic": "5. Independent recount of defaults",
+  "title": "Month by month: recount against the build's flag",
+  "key": "Cell 25",
+  "summary": "Joins the recount to the build's `is_default_month` on loan and month and counts every combination; any loan-month where the two disagree is counted.",
+  "body": "> Month by month: recount against the build's flag.\n\n```python\n# Month by month: recount against the build's flag\nmonth_compare = con.sql('''\n    SELECT r.default_recount, m.is_default_month AS default_build, count(*) AS months\n    FROM recount_flags AS r\n    JOIN source.loan_months AS m ON m.loan_id = r.loan_id AND m.period_month = r.period_month\n    GROUP BY ALL ORDER BY ALL\n''').df()\nmonth_mismatch = int(month_compare.loc[month_compare[\"default_recount\"] != month_compare[\"default_build\"], \"months\"].sum())\nprint(f\"Loan-months where the recount and the build disagree: {month_mismatch:,}\")\nmonth_compare\n```\n\n**Output.** A small crosstab (recount × build × months) and `Loan-months where the recount and the build disagree: 0` on a clean run.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Expected result: only the (false, false) and (true, true) rows. Any (true, false) row means the build missed defaults (PDs too low); (false, true) means it over-flagged them. The threshold for this test is **exact match**, with no amber: unlike sampling, there is no randomness in applying a rule, so any difference is an error. `GROUP BY ALL ORDER BY ALL` is DuckDB shorthand for grouping and ordering by every non-aggregated column.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Month by month: recount against the build's flag\nmonth_compare = con.sql('''\n    SELECT r.default_recount, m.is_default_month AS default_build, count(*) AS months\n    FROM recount_flags AS r\n    JOIN source.loan_months AS m ON m.loan_id = r.loan_id AND m.period_month = r.period_month\n    GROUP BY ALL ORDER BY ALL\n''').df()\nmonth_mismatch = int(month_compare.loc[month_compare[\"default_recount\"] != month_compare[\"default_build\"], \"months\"].sum())\nprint(f\"Loan-months where the recount and the build disagree: {month_mismatch:,}\")\nmonth_compare"
+ },
+ {
+  "id": "pf-501-c027",
+  "section": "walkthrough",
+  "topic": "5. Independent recount of defaults",
+  "title": "Loan by loan: first default month",
+  "key": "Cell 27",
+  "summary": "Takes each loan's first default month in the recount and its first default episode in the build, full-outer-joins them and lists loans where the two differ.",
+  "body": "> Loan by loan: first default month in the recount against the first episode in the build.\n\n```python\n# Loan by loan: first default month in the recount against the first episode in the build\nloan_compare = con.sql('''\n    WITH recount_first AS (\n        SELECT loan_id, min(period_month) AS first_recount FROM recount_flags WHERE default_recount GROUP BY 1\n    ), build_first AS (\n        SELECT loan_id, min(default_month) AS first_build FROM source.default_episodes GROUP BY 1\n    )\n    SELECT coalesce(r.loan_id, b.loan_id) AS loan_id, r.first_recount, b.first_build\n    FROM recount_first AS r\n    FULL OUTER JOIN build_first AS b ON b.loan_id = r.loan_id\n''').df()\nloan_mismatch = loan_compare[loan_compare[\"first_recount\"].ne(loan_compare[\"first_build\"])]\nprint(f\"Defaulted loans: recount {loan_compare['first_recount'].notna().sum():,}, build {loan_compare['first_build'].notna().sum():,}; \"\n      f\"loans whose first default month differs: {len(loan_mismatch):,}\")\nloan_mismatch.head(10)\n```\n\n**Output.** Counts of defaulted loans in each version, the number of loans whose first default month differs, and up to 10 example rows.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Why a second comparison after the month-level one: PD models are trained on **first entry into default** within a window, so the first default date per loan is what actually drives the labels. The FULL OUTER JOIN keeps loans that default in only one version (the other side is NaT, and `ne` treats that as a difference). Limitation, recorded honestly in the next cell: only the first episode is compared; re-defaults after a cure are not.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Loan by loan: first default month in the recount against the first episode in the build\nloan_compare = con.sql('''\n    WITH recount_first AS (\n        SELECT loan_id, min(period_month) AS first_recount FROM recount_flags WHERE default_recount GROUP BY 1\n    ), build_first AS (\n        SELECT loan_id, min(default_month) AS first_build FROM source.default_episodes GROUP BY 1\n    )\n    SELECT coalesce(r.loan_id, b.loan_id) AS loan_id, r.first_recount, b.first_build\n    FROM recount_first AS r\n    FULL OUTER JOIN build_first AS b ON b.loan_id = r.loan_id\n''').df()\nloan_mismatch = loan_compare[loan_compare[\"first_recount\"].ne(loan_compare[\"first_build\"])]\nprint(f\"Defaulted loans: recount {loan_compare['first_recount'].notna().sum():,}, build {loan_compare['first_build'].notna().sum():,}; \"\n      f\"loans whose first default month differs: {len(loan_mismatch):,}\")\nloan_mismatch.head(10)"
+ },
+ {
+  "id": "pf-501-c029",
+  "section": "walkthrough",
+  "topic": "5. Independent recount of defaults",
+  "title": "Findings from the recount",
+  "key": "Cell 29",
+  "summary": "Mismatches become high-severity findings. One low-severity finding is always added: the 3-month cure rule was reviewed by reading the code, not re-derived.",
+  "body": "> Findings from the recount.\n\n```python\n# Findings from the recount\nif month_mismatch > 0:\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"default definition\", \"Default months differ from an independent recount\",\n                     f\"{month_mismatch:,} loan-months disagree\", \"high\", \"Reconcile the default flag in 1_data/01 with the design rules\"])\nif len(loan_mismatch) > 0:\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"default definition\", \"First default month differs from an independent recount\",\n                     f\"{len(loan_mismatch):,} loans\", \"high\", \"Reconcile episodes in 1_data/01\"])\nfindings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"default definition\", \"Cure rule (3 clean months) reviewed by reading the code, not re-derived\",\n                 \"episodes and cures come from 1_data/01; only first default months were recounted\", \"low\", \"Re-derive cures in the next validation cycle\"])\nprint(f\"Findings so far: {len(findings)}\")\n```\n\n**Output.** `Findings so far: N`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** The always-on low finding is good practice: a validator states what was **not** tested. Cure rules matter for LGD (cures are zero-loss outcomes) and for re-default rates in lifetime PD, so leaving them unverified is a real gap, scheduled for the next cycle rather than hidden.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Findings from the recount\nif month_mismatch > 0:\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"default definition\", \"Default months differ from an independent recount\",\n                     f\"{month_mismatch:,} loan-months disagree\", \"high\", \"Reconcile the default flag in 1_data/01 with the design rules\"])\nif len(loan_mismatch) > 0:\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"default definition\", \"First default month differs from an independent recount\",\n                     f\"{len(loan_mismatch):,} loans\", \"high\", \"Reconcile episodes in 1_data/01\"])\nfindings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"default definition\", \"Cure rule (3 clean months) reviewed by reading the code, not re-derived\",\n                 \"episodes and cures come from 1_data/01; only first default months were recounted\", \"low\", \"Re-derive cures in the next validation cycle\"])\nprint(f\"Findings so far: {len(findings)}\")"
+ },
+ {
+  "id": "pf-501-c031",
+  "section": "walkthrough",
+  "topic": "6. Data quality of the model inputs",
+  "title": "Completeness of key origination fields",
+  "key": "Cell 31",
+  "summary": "For each origination field the models use, the share of loans with a usable value, treating Freddie Mac's 'not available' codes (9999, 999, 99, '9') as missing. Each field gets a light: green ≥ 95%, amber 90–95%, red < 90%.",
+  "body": "> Share of loans with a usable value (not missing, not Freddie's \"not available\" code) for each origination field the models use.\n\n```python\n# Completeness of key origination fields (Freddie \"not available\" codes count as missing)\nquality = con.sql('''\n    SELECT count(*) AS loans,\n           avg((credit_score IS NOT NULL AND credit_score <> 9999)::INT)  AS credit_score,\n           avg((orig_ltv IS NOT NULL AND orig_ltv <> 999)::INT)           AS orig_ltv,\n           avg((orig_dti IS NOT NULL AND orig_dti <> 999)::INT)           AS orig_dti,\n           avg((mi_pct IS NOT NULL AND mi_pct <> 999)::INT)               AS mi_pct,\n           avg((number_of_borrowers IS NOT NULL AND number_of_borrowers <> 99)::INT) AS number_of_borrowers,\n           avg((occupancy_status IS NOT NULL AND occupancy_status <> '9')::INT)      AS occupancy_status,\n           avg((orig_upb IS NOT NULL AND orig_upb > 0)::INT)              AS orig_upb\n    FROM source.loans\n''').df().melt(id_vars=\"loans\", var_name=\"field\", value_name=\"complete\")\nquality[\"light\"] = np.select([quality[\"complete\"] >= QUALITY_GREEN, quality[\"complete\"] >= QUALITY_RED], [\"green\", \"amber\"], default=\"red\")\nquality.round(4)\n```\n\n**Output.** One row per field (credit score, LTV, DTI, MI %, number of borrowers, occupancy, original balance) with its completeness and light.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** The trap this avoids: `credit_score IS NOT NULL` alone would count 9999 as a real score. Sentinel codes must be decoded before measuring completeness, or before binning, where 9999 would land in the top score band. `avg(condition::INT)` is a compact way to get a share in SQL; `.melt` turns the one wide row into a long table so the lights can be applied with one `np.select`. `np.select` takes the first true condition, so the green test must come before amber.",
+  "quiz": [
+   {
+    "q": "Why must Freddie Mac's 9999 credit score be treated as missing before measuring completeness?",
+    "o": [
+     "It is a valid excellent score",
+     "Otherwise it counts as present and would sit in the highest score band",
+     "DuckDB cannot store 9999",
+     "It only appears in test data"
+    ],
+    "a": 1,
+    "why": "9999 is a 'not available' code. Counting it as present overstates completeness and puts unknown borrowers in the best band."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Completeness of key origination fields (Freddie \"not available\" codes count as missing)\nquality = con.sql('''\n    SELECT count(*) AS loans,\n           avg((credit_score IS NOT NULL AND credit_score <> 9999)::INT)  AS credit_score,\n           avg((orig_ltv IS NOT NULL AND orig_ltv <> 999)::INT)           AS orig_ltv,\n           avg((orig_dti IS NOT NULL AND orig_dti <> 999)::INT)           AS orig_dti,\n           avg((mi_pct IS NOT NULL AND mi_pct <> 999)::INT)               AS mi_pct,\n           avg((number_of_borrowers IS NOT NULL AND number_of_borrowers <> 99)::INT) AS number_of_borrowers,\n           avg((occupancy_status IS NOT NULL AND occupancy_status <> '9')::INT)      AS occupancy_status,\n           avg((orig_upb IS NOT NULL AND orig_upb > 0)::INT)              AS orig_upb\n    FROM source.loans\n''').df().melt(id_vars=\"loans\", var_name=\"field\", value_name=\"complete\")\nquality[\"light\"] = np.select([quality[\"complete\"] >= QUALITY_GREEN, quality[\"complete\"] >= QUALITY_RED], [\"green\", \"amber\"], default=\"red\")\nquality.round(4)"
+ },
+ {
+  "id": "pf-501-c033",
+  "section": "walkthrough",
+  "topic": "6. Data quality of the model inputs",
+  "title": "Completeness of key monthly fields",
+  "key": "Cell 33",
+  "summary": "The same test on monthly fields: current balance, delinquency status, interest rate, and estimated LTV counted only from April 2017, when Freddie Mac started publishing it.",
+  "body": "> Completeness of key monthly fields (current balance, status, rate, ELTV from April 2017 when Freddie started publishing it).\n\n```python\n# Completeness of key monthly fields (current balance, status, rate, ELTV from April 2017 when Freddie started publishing it)\nmonthly_quality = con.sql('''\n    SELECT avg((current_upb IS NOT NULL)::INT) AS current_upb,\n           avg((delinquency_status IS NOT NULL AND delinquency_status <> 'XX')::INT) AS delinquency_status,\n           avg((current_interest_rate IS NOT NULL)::INT) AS current_interest_rate,\n           avg((estimated_ltv IS NOT NULL AND estimated_ltv <> 999)::INT) FILTER (WHERE period_month >= DATE '2017-04-01') AS estimated_ltv\n    FROM source.loan_months\n''').df().melt(var_name=\"field\", value_name=\"complete\")\nmonthly_quality[\"light\"] = np.select([monthly_quality[\"complete\"] >= QUALITY_GREEN, monthly_quality[\"complete\"] >= QUALITY_RED], [\"green\", \"amber\"], default=\"red\")\nquality_all = pd.concat([quality.drop(columns=\"loans\").assign(level=\"loan\"), monthly_quality.assign(level=\"month\")], ignore_index=True)\nquality_all.round(4)\n```\n\n**Output.** Four rows with completeness and a light, then a combined table of loan-level and month-level fields.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** `FILTER (WHERE period_month >= DATE '2017-04-01')` restricts one aggregate without affecting the others. Without it, estimated LTV would look badly incomplete simply because the field did not exist yet, and the finding would be about the data vendor's history, not about this project. Measure completeness over the period in which a field *could* exist.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Completeness of key monthly fields (current balance, status, rate, ELTV from April 2017 when Freddie started publishing it)\nmonthly_quality = con.sql('''\n    SELECT avg((current_upb IS NOT NULL)::INT) AS current_upb,\n           avg((delinquency_status IS NOT NULL AND delinquency_status <> 'XX')::INT) AS delinquency_status,\n           avg((current_interest_rate IS NOT NULL)::INT) AS current_interest_rate,\n           avg((estimated_ltv IS NOT NULL AND estimated_ltv <> 999)::INT) FILTER (WHERE period_month >= DATE '2017-04-01') AS estimated_ltv\n    FROM source.loan_months\n''').df().melt(var_name=\"field\", value_name=\"complete\")\nmonthly_quality[\"light\"] = np.select([monthly_quality[\"complete\"] >= QUALITY_GREEN, monthly_quality[\"complete\"] >= QUALITY_RED], [\"green\", \"amber\"], default=\"red\")\nquality_all = pd.concat([quality.drop(columns=\"loans\").assign(level=\"loan\"), monthly_quality.assign(level=\"month\")], ignore_index=True)\nquality_all.round(4)"
+ },
+ {
+  "id": "pf-501-c035",
+  "section": "walkthrough",
+  "topic": "6. Data quality of the model inputs",
+  "title": "Findings from data quality",
+  "key": "Cell 35",
+  "summary": "Any field below green becomes a finding: medium if amber, high if red, with the action to confirm the models band missing values explicitly.",
+  "body": "> Findings from data quality.\n\n```python\n# Findings from data quality\nfor row in quality_all[quality_all[\"light\"] != \"green\"].itertuples():\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"data quality\", f\"{row.field} complete for only {row.complete:.1%} of {row.level}s\",\n                     f\"threshold green >= {QUALITY_GREEN:.0%}, red < {QUALITY_RED:.0%}\", \"high\" if row.light == \"red\" else \"medium\",\n                     \"Confirm the models band the missing values explicitly\"])\nprint(f\"Fields below green: {int((quality_all['light'] != 'green').sum())} of {len(quality_all)}\")\n```\n\n**Output.** `Fields below green: N of 11`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** The recommended action is not 'fill the gaps' but 'confirm missing values have their own band'. In a scorecard or banded PD model, missing is often informative (for example, a missing DTI may sit with riskier loans), so the validator checks it is modelled, not dropped or imputed silently.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Findings from data quality\nfor row in quality_all[quality_all[\"light\"] != \"green\"].itertuples():\n    findings.append([f\"D-{len(findings) + 1:02d}\", \"all\", \"data quality\", f\"{row.field} complete for only {row.complete:.1%} of {row.level}s\",\n                     f\"threshold green >= {QUALITY_GREEN:.0%}, red < {QUALITY_RED:.0%}\", \"high\" if row.light == \"red\" else \"medium\",\n                     \"Confirm the models band the missing values explicitly\"])\nprint(f\"Fields below green: {int((quality_all['light'] != 'green').sum())} of {len(quality_all)}\")"
+ },
+ {
+  "id": "pf-501-c037",
+  "section": "walkthrough",
+  "topic": "7. Findings",
+  "title": "The findings table",
+  "key": "Cell 37",
+  "summary": "All findings collected so far become one table with id, model, area, finding, evidence, severity and action, saved as findings.csv. Severity: high = a downstream number may be wrong; medium = a weakness needing a fix or control; low = an improvement or limitation.",
+  "body": "> Severity: **high** = a number used downstream may be wrong; **medium** = a weakness that needs a fix or a compensating control; **low** = an improvement or a limitation to record.\n\n```python\n# Findings table\nfindings_table = pd.DataFrame(findings, columns=[\"id\", \"model\", \"area\", \"finding\", \"evidence\", \"severity\", \"action\"])\nfindings_table.to_csv(OUTPUT_FOLDER / \"findings.csv\", index=False)\nprint(findings_table[\"severity\"].value_counts().to_dict())\nfindings_table\n```\n\n**Output.** A severity count such as `{'low': 1}` and the findings table.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** This table is the deliverable of a validation notebook. Each row answers five questions a model owner needs: which model, what is wrong, what is the evidence, how bad, what to do. 5.09 reads this `findings` table from every 5.x notebook to set the overall model ratings.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Findings table\nfindings_table = pd.DataFrame(findings, columns=[\"id\", \"model\", \"area\", \"finding\", \"evidence\", \"severity\", \"action\"])\nfindings_table.to_csv(OUTPUT_FOLDER / \"findings.csv\", index=False)\nprint(findings_table[\"severity\"].value_counts().to_dict())\nfindings_table"
+ },
+ {
+  "id": "pf-501-c039",
+  "section": "walkthrough",
+  "topic": "8. Checks",
+  "title": "Check 1: the recount covers every loan-month once",
+  "key": "Cell 39",
+  "summary": "Counts source loan-months, recount rows and distinct (loan, month) pairs in the recount; all three must be equal.",
+  "body": "> ## 8. Checks\n\n```python\n# Check 1: the recount covers every loan-month of the source, once\nsource_months = con.sql(\"SELECT count(*) FROM source.loan_months\").fetchall()[0][0]\nrecount_months = con.sql(\"SELECT count(*), count(DISTINCT (loan_id, period_month)) FROM recount_flags\").fetchall()[0]\n\nprint(f\"Source loan-months {source_months:,}; recount rows {recount_months[0]:,}; distinct {recount_months[1]:,}\")\npassed = recount_months[0] == source_months and recount_months[1] == source_months\ncheck_results.append([\"recount covers every loan-month once\", source_months, recount_months[0], passed])\nassert passed, \"The recount does not cover the source exactly once\"\n```\n\n**Output.** `Source loan-months X; recount rows X; distinct X`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** A check on the checker. If the recount dropped rows (say a filter crept in) or duplicated them (a bad join), the 'zero mismatches' result above would be meaningless. `count(DISTINCT (loan_id, period_month))` counts distinct row-tuples in DuckDB. The `assert` stops the notebook on failure.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Check 1: the recount covers every loan-month of the source, once\nsource_months = con.sql(\"SELECT count(*) FROM source.loan_months\").fetchall()[0][0]\nrecount_months = con.sql(\"SELECT count(*), count(DISTINCT (loan_id, period_month)) FROM recount_flags\").fetchall()[0]\n\nprint(f\"Source loan-months {source_months:,}; recount rows {recount_months[0]:,}; distinct {recount_months[1]:,}\")\npassed = recount_months[0] == source_months and recount_months[1] == source_months\ncheck_results.append([\"recount covers every loan-month once\", source_months, recount_months[0], passed])\nassert passed, \"The recount does not cover the source exactly once\""
+ },
+ {
+  "id": "pf-501-c041",
+  "section": "walkthrough",
+  "topic": "8. Checks",
+  "title": "Check 2: findings are well formed",
+  "key": "Cell 41",
+  "summary": "Every finding must have severity high, medium or low, and ids must be unique.",
+  "body": "> Check 2: every finding has a known severity, and ids are unique.\n\n```python\n# Check 2: every finding has a known severity, and ids are unique\nbad_severity = int((~findings_table[\"severity\"].isin([\"high\", \"medium\", \"low\"])).sum())\nduplicate_ids = int(findings_table[\"id\"].duplicated().sum())\n\nprint(f\"Unknown severities: {bad_severity}; duplicate ids: {duplicate_ids}\")\ncheck_results.append([\"findings well formed\", \"0 / 0\", f\"{bad_severity} / {duplicate_ids}\", bad_severity == 0 and duplicate_ids == 0])\nassert bad_severity == 0 and duplicate_ids == 0, \"Findings table is malformed\"\n```\n\n**Output.** `Unknown severities: 0; duplicate ids: 0`.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Cheap structural checks protect the next notebook: 5.09 aggregates severities, and a typo such as 'Medium' would drop a finding from the rating without any error.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Check 2: every finding has a known severity, and ids are unique\nbad_severity = int((~findings_table[\"severity\"].isin([\"high\", \"medium\", \"low\"])).sum())\nduplicate_ids = int(findings_table[\"id\"].duplicated().sum())\n\nprint(f\"Unknown severities: {bad_severity}; duplicate ids: {duplicate_ids}\")\ncheck_results.append([\"findings well formed\", \"0 / 0\", f\"{bad_severity} / {duplicate_ids}\", bad_severity == 0 and duplicate_ids == 0])\nassert bad_severity == 0 and duplicate_ids == 0, \"Findings table is malformed\""
+ },
+ {
+  "id": "pf-501-c043",
+  "section": "walkthrough",
+  "topic": "9. Save",
+  "title": "Save the result tables",
+  "key": "Cell 43",
+  "summary": "Writes five tables (findings, inventory, sample_reconciliation, window_check, data_quality) to the validation database and checks that exactly those tables exist.",
+  "body": "> ## 9. Save\n\n```python\n# Save the result tables (09_findings_and_rating reads \"findings\")\ncon.sql(\"CREATE TABLE findings AS SELECT * FROM findings_table\")\ncon.sql(\"CREATE TABLE inventory AS SELECT * FROM inventory\")\ncon.sql(\"CREATE TABLE sample_reconciliation AS SELECT * FROM totals\")\ncon.sql(\"CREATE TABLE window_check AS SELECT * FROM window_check\")\ncon.sql(\"CREATE TABLE data_quality AS SELECT * FROM quality_all\")\n\nexpected_tables = [\"data_quality\", \"findings\", \"inventory\", \"sample_reconciliation\", \"window_check\"]\nactual_tables = sorted(con.sql(\"SELECT table_name FROM duckdb_tables() WHERE database_name = current_database() AND NOT temporary\").df()[\"table_name\"].tolist())\nprint(f\"Expected tables: {expected_tables}\\nActual tables:   {actual_tables}\")\ncheck_results.append([\"saved tables\", expected_tables, actual_tables, actual_tables == expected_tables])\nassert actual_tables == expected_tables, \"Saved tables differ\"\n```\n\n**Output.** Expected and actual table lists, which must be identical.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** `CREATE TABLE ... AS SELECT * FROM findings_table` works because DuckDB can query a pandas DataFrame in scope by its variable name. The `NOT temporary` filter excludes the scratch tables (`recount`, `recount_flags`, `loan_ends`-style temp tables) so only deliverables are counted.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Save the result tables (09_findings_and_rating reads \"findings\")\ncon.sql(\"CREATE TABLE findings AS SELECT * FROM findings_table\")\ncon.sql(\"CREATE TABLE inventory AS SELECT * FROM inventory\")\ncon.sql(\"CREATE TABLE sample_reconciliation AS SELECT * FROM totals\")\ncon.sql(\"CREATE TABLE window_check AS SELECT * FROM window_check\")\ncon.sql(\"CREATE TABLE data_quality AS SELECT * FROM quality_all\")\n\nexpected_tables = [\"data_quality\", \"findings\", \"inventory\", \"sample_reconciliation\", \"window_check\"]\nactual_tables = sorted(con.sql(\"SELECT table_name FROM duckdb_tables() WHERE database_name = current_database() AND NOT temporary\").df()[\"table_name\"].tolist())\nprint(f\"Expected tables: {expected_tables}\\nActual tables:   {actual_tables}\")\ncheck_results.append([\"saved tables\", expected_tables, actual_tables, actual_tables == expected_tables])\nassert actual_tables == expected_tables, \"Saved tables differ\""
+ },
+ {
+  "id": "pf-501-c045",
+  "section": "walkthrough",
+  "topic": "9. Save",
+  "title": "All check results in one table",
+  "key": "Cell 45",
+  "summary": "Collects every check into a table, saves checks.csv and prints how many passed.",
+  "body": "> All check results in one table.\n\n```python\n# All check results in one table\nchecks = pd.DataFrame(check_results, columns=[\"check\", \"expected\", \"actual\", \"passed\"])\nchecks.to_csv(OUTPUT_FOLDER / \"checks.csv\", index=False)\nprint(f\"Checks passed: {checks['passed'].sum()} of {len(checks)}\")\nchecks\n```\n\n**Output.** `Checks passed: 3 of 3` and the table.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** Saving the checks as a file next to the findings gives an audit trail: a reviewer can see what was verified on this run without re-running the notebook.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# All check results in one table\nchecks = pd.DataFrame(check_results, columns=[\"check\", \"expected\", \"actual\", \"passed\"])\nchecks.to_csv(OUTPUT_FOLDER / \"checks.csv\", index=False)\nprint(f\"Checks passed: {checks['passed'].sum()} of {len(checks)}\")\nchecks"
+ },
+ {
+  "id": "pf-501-c047",
+  "section": "walkthrough",
+  "topic": "9. Save",
+  "title": "Close and give the database its final name",
+  "key": "Cell 47",
+  "summary": "Closes the connection and renames the temp database to its final name only if every check passed; otherwise raises an error and keeps the previous version.",
+  "body": "> Close the database and give it its final name (a failed check above stops the notebook before this cell).\n\n```python\n# Close the database and give it its final name (a failed check above stops the notebook before this cell)\ncon.close()\nif all(row[-1] for row in check_results):  # save only if every check passed (a failed assert does not stop a run with --allow-errors)\n    os.replace(TMP_DB_FILE, DB_FILE)\nelse:\n    raise RuntimeError(\"A check failed: the new database is NOT saved; the previous version is kept\")\nprint(\"Saved:\", DB_FILE)\nprint(f\"Run time: {(time.time() - notebook_start) / 60:.1f} minutes\")\n```\n\n**Output.** `Saved: ...val_scope_and_data_dev.duckdb` and the run time.\n\n*The notebook is saved without outputs (development run on 2016 vintages), so this card says what the output shows rather than quoting numbers.*\n\n**Explained.** `os.replace` is an atomic rename on the same disk: readers see either the old file or the new one, never a half-written one. The explicit `if all(...)` guard exists because running with `--allow-errors` (nbconvert) carries on past a failed assert; without it a failed validation could still overwrite the last good results.",
+  "quiz": [],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true,
+  "code": "# Close the database and give it its final name (a failed check above stops the notebook before this cell)\ncon.close()\nif all(row[-1] for row in check_results):  # save only if every check passed (a failed assert does not stop a run with --allow-errors)\n    os.replace(TMP_DB_FILE, DB_FILE)\nelse:\n    raise RuntimeError(\"A check failed: the new database is NOT saved; the previous version is kept\")\nprint(\"Saved:\", DB_FILE)\nprint(f\"Run time: {(time.time() - notebook_start) / 60:.1f} minutes\")"
+ },
+ {
+  "id": "pf-501-takeaway",
+  "section": "walkthrough",
+  "topic": "5.01 Scope and data",
+  "title": "5.01: what to take away",
+  "key": "Take-aways",
+  "summary": "Validate the foundation before the models: inventory and windows, a binomial test of the sample, an independent recount of defaults, and completeness with sentinel codes decoded. Thresholds are fixed first, exact match is required where there is no randomness, and what was not tested is written down as a finding.",
+  "body": "- **Scope first.** A validation states its inventory and windows before any test (PRA SS1/23 expects a model inventory).\n- **Pre-set thresholds.** Green/amber/red are fixed in Settings before results exist.\n- **Sampling is tested, not assumed.** A hash sample is checked quarter by quarter against a binomial band; with ~40 quarters, ~2 ambers are expected by chance, so clusters and reds matter, not single ambers.\n- **Windows are re-derived** from T and the design rules with an outer join, so missing or extra windows cannot hide.\n- **Defaults are recounted** from raw fields with new SQL, month by month and loan by loan. Exact match is the only pass: applying a rule has no noise.\n- **Implementation is not appropriateness.** The recount proves the relief-month exclusion was coded as designed; whether excluding forbearance from default is right (EBA definition-of-default guidelines treat distressed restructuring as default) is a conceptual-soundness question for the model notebooks.\n- **Say what was not tested.** Cures were read, not re-derived: recorded as a low finding.\n- **Findings have a fixed shape** (model, area, finding, evidence, severity, action) so 5.09 can combine them into ratings.\n\nNext: 5.02 validates the origination scorecard.",
+  "quiz": [
+   {
+    "q": "The default recount differs from the build in 12 loan-months out of 5 million. What severity does 5.01 assign?",
+    "o": [
+     "None: 12 is immaterial",
+     "Low",
+     "Medium",
+     "High"
+    ],
+    "a": 3,
+    "why": "Independent recount has no amber: any difference is high, because a number used downstream (default flags → PD labels, LGD, staging) may be wrong."
+   }
+  ],
+  "sources": [],
+  "level": 2,
+  "tags": [
+   "crm-portfolio",
+   "validation"
+  ],
+  "origin": "Claude",
+  "added": "2026-12-06",
+  "notebook": "notebooks/5_model_validation/01_scope_and_data.ipynb",
+  "longform": true
  }
 ]

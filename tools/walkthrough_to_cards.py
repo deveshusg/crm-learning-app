@@ -131,8 +131,16 @@ for sec in tops[1:]:
     series.append({"id": f"pf-{slug}", "group": "CRM Portfolio", "title": f"{num} {name}", "level": f"{len(items)} cards, cell by cell",
                    "color": "#24425c", "desc": plain(intro, 30), "cards": [c["id"] for c in items], "path": nb})
 
+# ---- hand-written notebook series (5.x validation, cards in cards/walkthrough.json) survive regeneration ----
+old_series = json.loads((ROOT / "series.json").read_text(encoding="utf-8"))
+new_ids = {s["id"] for s in series}
+kept = [s for s in old_series if s.get("group") == "CRM Portfolio" and s["id"] not in new_ids
+        and s.get("path") and s["path"] not in covered]
+for s in kept:
+    covered[s["path"]] = s["id"]
+
 # ---- folder tree for the CRM Portfolio screen ----
-tree = [{"folder": "Start here", "files": [{"path": "docs/WALKTHROUGH.md", "title": "Project overview", "series": "pf-overview"}]}]
+tree =[{"folder": "Start here", "files": [{"path": "docs/WALKTHROUGH.md", "title": "Project overview", "series": "pf-overview"}]}]
 for nb in NB_ORDER:
     folder = nb.split("/")[1]
     if not tree or tree[-1]["folder"] != FOLDER_TITLES.get(folder, folder):
@@ -154,7 +162,6 @@ for c in cards:
 assert len({c["id"] for c in cards}) == len(cards)
 (ROOT / "cards/portfolio.json").write_text(json.dumps(cards, ensure_ascii=False, indent=1), encoding="utf-8")
 (ROOT / "portfolio.json").write_text(json.dumps({"repo": "deveshusg/CRM_Portfolio", "tree": tree}, ensure_ascii=False, indent=1), encoding="utf-8")
-old = json.loads((ROOT / "series.json").read_text(encoding="utf-8"))
-old = [s for s in old if s.get("group") != "CRM Portfolio"]
-(ROOT / "series.json").write_text(json.dumps(series + old, ensure_ascii=False, indent=1), encoding="utf-8")
+old = [s for s in old_series if s.get("group") != "CRM Portfolio"]
+(ROOT / "series.json").write_text(json.dumps(series + kept + old,ensure_ascii=False, indent=1), encoding="utf-8")
 print(len(cards), "cards;", len(series), "series;", sum(1 for f in [x for t in tree for x in t["files"]] if f["series"]), "files with cards")

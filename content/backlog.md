@@ -3,8 +3,7 @@
 The daily update works through **Walkthroughs** first (one notebook per run), then adds 2 steps to an **Expert track**, then takes loose topics. Delete each line once done. Anyone can add lines anywhere.
 
 ## Walkthroughs
-Notebooks 1.01-4.02 and 6.01 are done (generated from docs/WALKTHROUGH.md). Remaining, one per run, longform cell-by-cell cards:
-- notebooks/5_model_validation/01_scope_and_data.ipynb
+Notebooks 1.01-4.02 and 6.01 are done (generated from docs/WALKTHROUGH.md). Remaining, one per run, longform cell-by-cell cards (ids pf-5NN-*, in cards/walkthrough.json):
 - notebooks/5_model_validation/02_origination_scorecard.ipynb
 - notebooks/5_model_validation/03_pd_12m.ipynb
 - notebooks/5_model_validation/04_pd_lifetime.ipynb
@@ -13,6 +12,10 @@ Notebooks 1.01-4.02 and 6.01 are done (generated from docs/WALKTHROUGH.md). Rema
 - notebooks/5_model_validation/07_staging_sicr.ipynb
 - notebooks/5_model_validation/08_ecl_and_scenarios.ipynb
 - notebooks/5_model_validation/09_findings_and_rating.ipynb
+
+## Validation walkthroughs written
+Series kept across `tools/walkthrough_to_cards.py` runs (the generator now preserves hand-written "CRM Portfolio" series that have a `path`, and re-points portfolio.json to them). Check after each run:
+- pf-501 → notebooks/5_model_validation/01_scope_and_data.ipynb (added 2026-12-06)
 
 ## Checkpoint quizzes for CRM Portfolio notebooks
 Add 3-4 quiz questions (testing understanding, not recall) for each notebook to content/portfolio_quiz.json as {"pf-101-takeaway": [quiz items], ...}, re-run tools/walkthrough_to_cards.py so they merge in, then remove that notebook from this list.
@@ -56,6 +59,7 @@ Add 3-4 quiz questions (testing understanding, not recall) for each notebook to 
 - Model inventory and tiering
 
 ## Regulations
+- NEWS PENDING: RBI 'Guidance on Regulatory Principles for Model Risk Management, 2026' (press release 3 Dec 2026, https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64113). Not added on 2026-12-06 because the primary text could not be read; add a news item and a regulations card once read.
 - IFRS 9 modification and derecognition of forborne loans
 - IFRS 9 post-model adjustments (overlays): governance
 - Basel CCF changes under Basel 3.1 (unconditionally cancellable commitments)

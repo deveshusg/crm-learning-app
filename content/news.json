@@ -1,5 +1,24 @@
 [
  {
+  "id": "n-2026-12-04-rbi-repo-hike",
+  "date": "2026-12-04",
+  "region": "India",
+  "topic": "RBI",
+  "title": "RBI raises the repo rate by 50 bps to 6.00%",
+  "summary": "The Monetary Policy Committee (2-4 December) raised the policy repo rate by 50 basis points to 6.00%, after a 25 bps rise in October, and kept a 'calibrated tightening' stance; the Governor said the size and length of the cycle are not yet known. SDF is now 5.75% and MSF 6.25%. Headline CPI was 6.1% in October. The Governor's statement reports SCB gross NPA at 1.52% and CRAR at 17.63% (September 2026).",
+  "why": "Floating-rate retail and MSME borrowers face higher EMIs over the next few quarters, so refresh the interest-rate path in ECL macro scenarios and watch early-delinquency (SMA-0/1) roll rates for payment shock. Current NPA levels are near cycle lows, which is exactly when point-in-time PDs understate what tightening can do.",
+  "sources": [
+   {
+    "t": "RBI: Governor's Statement, December 4, 2026",
+    "u": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64117"
+   },
+   {
+    "t": "RBI: Statement on Developmental and Regulatory Policies, December 4, 2026",
+    "u": "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64118"
+   }
+  ]
+ },
+ {
   "id": "n-2026-11-30-us-b3e-final",
   "date": "2026-11-30",
   "region": "US",
